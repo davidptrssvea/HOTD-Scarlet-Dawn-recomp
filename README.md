@@ -18,6 +18,43 @@ Du kan också ange **-DumpPath** och **-InstallDir** till **setup.ps1**. Om den 
 
 **Updates** i huvudmenyn visar installerad version och senaste ändringar från GitHub. Välj **Download and install** om en nyare version finns. Startaren verifierar ZIP-filen innan den byter programfiler och öppnar menyn igen. **Game** och **Local** med inställningar, profiler och lokala ljudfiler finns kvar efter uppdateringen.
 
+## Attract-Mode and other frontends
+
+These instructions are for an installed copy of [Scarlet Dawn v1.0.11](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases/tag/v1.0.11). Open the regular launcher once to choose and save your controls. Both methods below apply those saved settings and load the input patch when starting the game.
+
+### Quick launch
+
+Set your frontend's executable to `Play Scarlet Dawn.exe` in the installation folder and its arguments to `--no-launcher`. This starts the game automatically. The launcher can reappear when you quit.
+
+### Attract-Mode setup
+
+Use the wrapper below to start the game without showing the launcher and keep Attract-Mode waiting until the game exits. Save it as `ScarletDawn-Frontend.ps1` in your installed game folder alongside `Play Scarlet Dawn.exe` and `scarlet-settings.ps1`.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'scarlet-settings.ps1')
+
+$lock = [IO.File]::Open((Join-Path $PSScriptRoot 'Local\Run.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+try {
+    $launch = New-ScarletStartInfo $PSScriptRoot (Get-ScarletSettings $PSScriptRoot)
+    $game = [Diagnostics.Process]::Start($launch.Process)
+    $game.WaitForExit()
+    $code = $game.ExitCode
+} finally {
+    if ($game) { $game.Dispose() }
+    $lock.Dispose()
+}
+exit $code
+```
+
+In Attract-Mode, create a dedicated Scarlet Dawn entry under **Configure → Emulators** and set these fields. Replace the example paths with your own paths.
+
+| Field | Example value |
+| --- | --- |
+| Executable | `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe` |
+| Command Arguments | `-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "D:\Games\Scarlet Dawn\ScarletDawn-Frontend.ps1"` |
+| Working Directory | `D:\Games\Scarlet Dawn` |
+
 ## Grafik
 
 - **Performance** använder utmatning i 1280 × 720, 75 % renderingsskala och låg grafikkvalitet. Spelets logg visar en intern 3D-upplösning på 960 × 540 och en texturpool på 512 MB.
