@@ -2,6 +2,28 @@
 
 Download and extract [ScarletDawn-Proton-v1.0.12.zip](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases/tag/proton-preview.1). The launcher uses Python 3.11 or newer and [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) to run the Windows game with Proton. Use an extracted copy of the supported Scarlet Dawn Export game.
 
+## Required arcade dump
+
+Use the extracted **Scarlet Dawn (2018) Export** build. Point `--dump` at the `WindowsNoEditor` directory and keep the game’s original folder structure intact. These are the paths to check before running the launcher.
+
+```text
+WindowsNoEditor/
+├── Engine/
+│   └── Binaries/
+└── Hodzero/
+    ├── Binaries/
+    │   └── Win64/
+    │       └── Hodzero-Win64-Shipping.exe
+    └── Content/
+        ├── Hodzero_V1/
+        │   └── ADX/
+        │       └── NewProject.acf
+        └── Paks/
+            └── Hodzero-WindowsNoEditor.pak
+```
+
+Use the original Shipping executable. The launcher checks its SHA-256, the size of the PAK, and the ACF checksum. It prepares the input and audio patches locally. [Supported Scarlet Dawn executable checksum](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/blob/proton-preview.1/scarlet-aim-patch.json)
+
 ## Find the Proton launcher
 
 `scarlet-proton.py` stays in the extracted Proton preview folder, `$HOME/Downloads/Scarlet Dawn Proton` in these examples. `$HOME/Games/Scarlet Dawn` is the game installation folder in this example. The `.cmd` files are Windows launchers.
