@@ -55,6 +55,17 @@ In Attract-Mode, create a dedicated Scarlet Dawn entry under **Configure → Emu
 | Command Arguments | `-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "D:\Games\Scarlet Dawn\ScarletDawn-Frontend.ps1"` |
 | Working Directory | `D:\Games\Scarlet Dawn` |
 
+### Troubleshooting startup
+
+If the game closes immediately or returns to Attract-Mode before starting, open PowerShell first and run the wrapper there. Replace the example path with your installation path. Check that `ScarletDawn-Frontend.ps1` is saved beside `Play Scarlet Dawn.exe`. This command keeps the error output visible in your open PowerShell window.
+
+```powershell
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\Games\Scarlet Dawn\ScarletDawn-Frontend.ps1"
+"Exit code: $LASTEXITCODE"
+```
+
+When reporting the problem, include your Scarlet Dawn builder version, any error text and the exit code. If a new `Hodzero-*.log` appeared in `Local\Logs` inside your installation folder, include the last few lines from it.
+
 ## Grafik
 
 - **Performance** använder utmatning i 1280 × 720, 75 % renderingsskala och låg grafikkvalitet. Spelets logg visar en intern 3D-upplösning på 960 × 540 och en texturpool på 512 MB.
