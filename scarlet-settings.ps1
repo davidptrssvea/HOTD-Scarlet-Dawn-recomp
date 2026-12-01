@@ -74,7 +74,7 @@ function Get-ScarletSHA256([string]$Path) {
 function Get-ScarletSettings([string]$Root) {
     $settings = @{ Resolution='1280x720'; Scale=75; Quality=0; Display='Windowed'; VSync=$false; StereoFix=([IO.File]::Exists((Join-Path $Root ('Local/Audio/'+$ScarletStereoName))) -and [IO.File]::Exists((Join-Path $Root 'Local/Audio/NewProject.stereo.acf')))
         InputMode='Mouse'; Gun1='auto'; Gun2='disabled'; BorderWidth=50; OffscreenReload=$true
-        SindenSwitchWeaponOnReload=$false; MuteCreditSounds=$false
+        SindenSwitchWeaponOnReload=$false; MuteCreditSounds=$false; CreditMode='FreePlay'; CreditBudget=3
         ReticleStyle='Original'; ReticleSize=2; ReticleColor='White'; GamepadSensitivity=100 }
     $defaults=Get-ScarletAdvancedDefaults
     foreach ($key in $defaults.Keys) { $settings[$key]=$defaults[$key] }
@@ -108,6 +108,9 @@ function Assert-ScarletSettings($Settings) {
         $Settings.ReticleColor -notin (Get-ScarletReticleColors).Keys -or $Settings.ReticleSize -notin 1,2,3 -or
         $Settings.BorderWidth -notin 0,25,50,75,100 -or $Settings.OffscreenReload -isnot [bool] -or
         $Settings.SindenSwitchWeaponOnReload -isnot [bool] -or $Settings.MuteCreditSounds -isnot [bool] -or
+        $Settings.CreditMode -notin 'FreePlay','Manual','Budget' -or
+        ($Settings.CreditBudget -isnot [int] -and $Settings.CreditBudget -isnot [long]) -or
+        $Settings.CreditBudget -lt 1 -or $Settings.CreditBudget -gt 99 -or
         $Settings.Gun1 -isnot [string] -or $Settings.Gun2 -isnot [string] -or
         !$Settings.Gun1 -or !$Settings.Gun2 -or $Settings.Gun1.Length -gt 1023 -or $Settings.Gun2.Length -gt 1023 -or
         ($Settings.Gun1 -eq $Settings.Gun2 -and $Settings.Gun1 -notin 'auto','disabled')) {
@@ -755,11 +758,12 @@ function New-ScarletStartInfo([string]$Root, $Settings) {
             WASAPI_BitsPerSample=$(if ($Settings.StereoFix) { 16 })
         }
     })
+    $freePlay = ($Settings.CreditMode -eq 'FreePlay').ToString().ToLowerInvariant()
     Set-ScarletIni (Join-Path $config 'Game.ini') ([ordered]@{
         '/Script/Hodzero.AppGameInstance'=[ordered]@{
             DebugWithoutAMDaemon='true'
-            DebugAMCredit='true'
-            DebugAMCreditFreePlay='true'
+            DebugAMCredit=$freePlay
+            DebugAMCreditFreePlay=$freePlay
             DevelopSetting_PlayerGunDevice=1
         }
     })
@@ -772,6 +776,12 @@ function New-ScarletStartInfo([string]$Root, $Settings) {
     $aim = Get-ScarletPatchedExecutable $Root $exe 'Aim'
     $info.FileName=Get-ScarletPatchedExecutable $Root $aim 'Lightgun'
     $info.EnvironmentVariables['SCARLET_SETTINGS_ROOT'] = $Root
+    $info.EnvironmentVariables['SCARLET_CREDIT_MODE'] = switch ($Settings.CreditMode) {
+        'Manual' { 'Manual' }
+        'Budget' { 'Budget' }
+        default { 'FreePlay' }
+    }
+    $info.EnvironmentVariables['SCARLET_CREDIT_BUDGET'] = [string]$Settings.CreditBudget
     $info.EnvironmentVariables['SCARLET_GUN_MODE'] = $Settings.InputMode
     $info.EnvironmentVariables['SCARLET_GAMEPAD_SENSITIVITY'] = [string]$Settings.GamepadSensitivity
     $info.EnvironmentVariables['SCARLET_GUN_P1'] = $Settings.Gun1

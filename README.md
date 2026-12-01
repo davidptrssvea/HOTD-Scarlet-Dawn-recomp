@@ -107,6 +107,18 @@ Startaren fyller i saknade standardbindningar i **Local/Profile/Saved/Config/Win
 
 Under **Settings → Controls → Crosshair** kan du välja Original, Off, Dot, Cross, Ring, Ring + dot eller Open cross. De egna siktena stöder tre storlekar och fem färger. Vid tvåspelarläge får spelare 2 automatiskt en kontrasterande färg. Siktet följer musen eller den tilldelade ljuspistolen under spel och döljs utanför spelytan.
 
+## Credits
+
+Choose **Settings → Credits → Credit mode**, save and launch the game.
+
+| Mode | How it works |
+| --- | --- |
+| **Free Play** | Unlimited starts and continues. This is the default for existing installations. |
+| **Manual credits** | Start at zero. Press **5** on the keyboard or click the **left stick (L3)** in Gamepad mode to add one credit. |
+| **Fixed credit budget** | Choose **1–99 starting credits**. Both players share the balance, which resets when you relaunch the game. |
+
+In the two credit modes, starting or continuing costs one credit per player. At zero, insert a credit in Manual credits mode or relaunch to reset a fixed budget.
+
 ## Handkontroll
 
 Välj **Gamepad (XInput)** under **Settings → Controls** och spara. Läget stöder Xbox-kompatibla XInput-handkontroller och tilldelar upp till två handkontroller automatiskt. Tryck **Menu / Start** på din handkontroll för att gå med.

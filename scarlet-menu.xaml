@@ -85,6 +85,14 @@
                         <TextBlock Text="Audio" FontSize="23" FontWeight="SemiBold" Margin="0,4,0,5"/>
                         <CheckBox Name="AudioFix" Content="Apply stereo sound fix" ToolTip="Generated locally from your own game data. No extra audio files are required. Applies on the next game start."/>
                         <CheckBox Name="MuteCreditSounds" Content="Mute Start and coin sounds" ToolTip="Applies when the game starts."/>
+                        <TextBlock Text="Credits" FontSize="23" FontWeight="SemiBold" Margin="0,4,0,5"/>
+                        <TextBlock Text="Credit mode"/>
+                        <ComboBox Name="CreditMode" AutomationProperties.Name="Credit mode"/>
+                        <TextBlock Name="CreditHint" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
+                        <StackPanel Name="CreditBudgetPanel" Visibility="Collapsed">
+                            <TextBlock Text="Starting credits"/>
+                            <ComboBox Name="CreditBudget" AutomationProperties.Name="Starting credits" MaxDropDownHeight="240"/>
+                        </StackPanel>
                         <TextBlock Text="Controls" FontSize="23" FontWeight="SemiBold" Margin="0,4,0,5"/>
                         <TextBlock Text="Crosshair"/>
                         <ComboBox Name="ReticleStyle" AutomationProperties.Name="Crosshair style"/>

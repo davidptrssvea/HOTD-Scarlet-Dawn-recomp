@@ -20,6 +20,9 @@ jobs:
       - name: Test stereo generation from clean original data
         shell: powershell
         run: ./.release/test_stereo_generation.ps1
+      - name: Test credit settings and migration
+        shell: powershell
+        run: ./.release/test_credit_settings.ps1
       - name: Validate the builder package
         shell: powershell
         run: |

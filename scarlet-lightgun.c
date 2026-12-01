@@ -52,6 +52,94 @@ static unsigned cursorHideCalls, gamepadSensitivity = 100;
 static bool pauseRequested;
 static HWND pauseWindow;
 
+enum CreditMode { FREE_PLAY, MANUAL_CREDITS, CREDIT_BUDGET };
+enum { MAX_CREDITS = 99 };
+static enum CreditMode creditMode;
+static unsigned creditBalance;
+
+/* These calls are made on the game thread, including before the controller's first tick. */
+static void initCredits(void)
+{
+    static bool ready;
+    if (ready) return;
+    ready = true;
+    wchar_t value[16] = L"";
+    const unsigned modeLength = GetEnvironmentVariableW(L"SCARLET_CREDIT_MODE",value,ARRAYSIZE(value));
+    if (!modeLength || modeLength >= ARRAYSIZE(value)) return;
+    if (!wcscmp(value,L"Manual")) creditMode = MANUAL_CREDITS;
+    else if (!wcscmp(value,L"Budget")) {
+        creditMode = CREDIT_BUDGET;
+        const unsigned length = GetEnvironmentVariableW(L"SCARLET_CREDIT_BUDGET",value,ARRAYSIZE(value));
+        wchar_t *end = value;
+        const unsigned budget = length && length < ARRAYSIZE(value) ? wcstoul(value,&end,10) : 0;
+        creditBalance = budget >= 1 && budget <= MAX_CREDITS && !*end ? budget : 3;
+    }
+}
+
+static void insertCredit(void)
+{
+    initCredits();
+    if (creditMode == MANUAL_CREDITS && creditBalance < MAX_CREDITS) ++creditBalance;
+}
+
+static uintptr_t gameAddress(uintptr_t rva)
+{
+    if (!imageBase) imageBase = (uintptr_t)GetModuleHandleW(NULL);
+    return imageBase + rva;
+}
+
+/* Redirect the AMDaemon credit queries used by the stock start/continue Blueprints.
+   The offline balance is common to both players and survives level changes. */
+__declspec(dllexport) unsigned ScarletGetCredit(void *unit)
+{
+    initCredits();
+    return creditMode == FREE_PLAY ? ((unsigned (*)(void *))gameAddress(0x1b3b6d0))(unit) : creditBalance;
+}
+
+__declspec(dllexport) void *ScarletCreditToString(void *output, void *unit)
+{
+    initCredits();
+    if (creditMode == FREE_PLAY) return ((void *(*)(void *, void *))gameAddress(0x1b418b0))(output,unit);
+    wchar_t text[3]; /* Two digits plus NUL for the arcade credit display. */
+    swprintf(text,ARRAYSIZE(text),L"%u",creditBalance);
+    return ((void *(*)(void *, const wchar_t *))gameAddress(0x1b41410))(output,text);
+}
+
+__declspec(dllexport) unsigned ScarletGetGameCost(void *unit, int index)
+{
+    initCredits();
+    return creditMode == FREE_PLAY ? ((unsigned (*)(void *, int))gameAddress(0x1b3bb30))(unit,index) : 1;
+}
+
+__declspec(dllexport) unsigned ScarletGetAddableCoin(void *unit)
+{
+    initCredits();
+    if (creditMode == FREE_PLAY) return ((unsigned (*)(void *))gameAddress(0x1b3b000))(unit);
+    return creditMode == MANUAL_CREDITS ? MAX_CREDITS - creditBalance : 0;
+}
+
+__declspec(dllexport) bool ScarletIsZeroCredit(void *unit)
+{
+    initCredits();
+    return creditMode == FREE_PLAY ? ((bool (*)(void *))gameAddress(0x1b3ecd0))(unit) : !creditBalance;
+}
+
+__declspec(dllexport) bool ScarletIsGameCostEnough(void *unit, int index, int quantity)
+{
+    initCredits();
+    if (creditMode == FREE_PLAY) return ((bool (*)(void *, int, int))gameAddress(0x1b3e5e0))(unit,index,quantity);
+    return quantity > 0 && (unsigned)quantity <= creditBalance;
+}
+
+__declspec(dllexport) bool ScarletPayGameCost(void *unit, int index, int quantity)
+{
+    initCredits();
+    if (creditMode == FREE_PLAY) return ((bool (*)(void *, int, int))gameAddress(0x1b401c0))(unit,index,quantity);
+    if (!ScarletIsGameCostEnough(unit,index,quantity)) return false;
+    creditBalance -= (unsigned)quantity;
+    return true;
+}
+
 static void releaseGamepadCursor(void)
 {
     while (cursorHideCalls) {
@@ -139,7 +227,7 @@ static void resetGun(struct Gun *gun)
     gun->point = (POINT){-1,-1};
 }
 
-enum GamepadButton { PAD_FIRE=1, PAD_RELOAD=2, PAD_SELECT=4, PAD_START=8, PAD_PAUSE=16 };
+enum GamepadButton { PAD_FIRE=1, PAD_RELOAD=2, PAD_SELECT=4, PAD_START=8, PAD_PAUSE=16, PAD_COIN=32 };
 
 static void applyGamepad(unsigned player, const XINPUT_GAMEPAD *input, const RECT *client, double elapsed)
 {
@@ -169,11 +257,13 @@ static void applyGamepad(unsigned player, const XINPUT_GAMEPAD *input, const REC
     if (input->wButtons & (XINPUT_GAMEPAD_Y | XINPUT_GAMEPAD_RIGHT_SHOULDER)) buttons |= PAD_SELECT;
     if (input->wButtons & XINPUT_GAMEPAD_START) buttons |= PAD_START;
     if (input->wButtons & XINPUT_GAMEPAD_BACK) buttons |= PAD_PAUSE;
+    if (input->wButtons & XINPUT_GAMEPAD_LEFT_THUMB) buttons |= PAD_COIN;
     const unsigned changed = pad->synced ? pad->buttons ^ buttons : 0;
     pad->buttons = buttons;
     pad->synced = true;
 
     if (changed & buttons & PAD_PAUSE) pauseRequested = true;
+    if (changed & buttons & PAD_COIN) insertCredit();
     if (changed & buttons & PAD_RELOAD) screen(player, false);
     if (changed & PAD_FIRE) press(player, FIRE_DOWN, (buttons & PAD_FIRE) != 0);
     if (changed & PAD_SELECT) press(player, SELECT_DOWN, (buttons & PAD_SELECT) != 0);
@@ -331,6 +421,7 @@ static LRESULT CALLBACK gameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT
             pauseRequested = true;
         return 0;
     }
+    if (wp == '5' && msg == WM_KEYDOWN && !(lp & (1L << 30)) && !pauseWindow) insertCredit();
     if (!gunMode) return DefSubclassProc(hwnd,msg,wp,lp);
     if (gamepadMode && (msg == WM_MOUSEMOVE || msg == WM_MOUSEWHEEL || pointerMessage(msg)))
         return pointerMessage(msg) && msg >= WM_XBUTTONDOWN ? TRUE : 0;
@@ -804,7 +895,7 @@ static void updateReticles(void *controller)
 __declspec(dllexport) void ScarletLightgunTick(void *controller)
 {
     if (!initialized) {
-        imageBase = (uintptr_t)GetModuleHandleW(NULL);
+        if (!imageBase) imageBase = (uintptr_t)GetModuleHandleW(NULL);
         readEnvironment();
         initialized=true;
     }

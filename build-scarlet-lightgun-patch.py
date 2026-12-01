@@ -47,6 +47,19 @@ assert u32(optional+32) == 0x1000 and u32(optional+36) == 0x200
 code_rva = u32(optional + 56)
 data_rva = code_rva + 0x1000
 
+# Import the controller tick and the offline credit functions. Each stub tail-jumps
+# through the IAT, preserving the arguments and stack layout of the stock call.
+hooks = [
+    ("ScarletLightgunTick", None, None),
+    ("ScarletGetAddableCoin", 0x1B46328, 0x1B3B000),
+    ("ScarletGetCredit", 0x1B46538, 0x1B3B6D0),
+    ("ScarletGetGameCost", 0x1B46745, 0x1B3BB30),
+    ("ScarletIsGameCostEnough", 0x1B47C7C, 0x1B3E5E0),
+    ("ScarletIsZeroCredit", 0x1B47E68, 0x1B3ECD0),
+    ("ScarletPayGameCost", 0x1B48C1C, 0x1B401C0),
+    ("ScarletCreditToString", 0x1B48E59, 0x1B418B0),
+]
+
 # Relocate the import descriptors. All stock thunks stay at their original addresses.
 imports = optional + 112 + 8
 old_rva, import_size = struct.unpack_from("<II",source,imports)
@@ -58,22 +71,29 @@ descriptor = len(data)
 data.extend(bytes(40))  # One new import descriptor and its zero terminator.
 data.extend(bytes(align(len(data), 8) - len(data)))
 lookup_rva = data_rva + len(data)
-data.extend(bytes(16))
+thunk_size = 8 * (len(hooks) + 1)
+data.extend(bytes(thunk_size))
 iat_rva = data_rva + len(data)
-data.extend(bytes(16))
-hint_rva = data_rva + len(data)
-data.extend(b"\0\0ScarletLightgunTick\0")
+data.extend(bytes(thunk_size))
+code = bytearray()
+for index, (name, site, original_target) in enumerate(hooks):
+    data.extend(bytes(len(data) % 2))
+    hint_rva = data_rva + len(data)
+    data.extend(b"\0\0" + name.encode("ascii") + b"\0")
+    struct.pack_into("<Q",data,lookup_rva-data_rva+8*index,hint_rva)
+    struct.pack_into("<Q",data,iat_rva-data_rva+8*index,hint_rva)
+    stub = code_rva + len(code)
+    code.extend(b"\xff\x25" + struct.pack("<i",iat_rva+8*index-stub-6))
+    if site is not None:
+        replace(offset(site),b"\xe8"+struct.pack("<i",stub-site-5),
+                b"\xe8"+struct.pack("<i",original_target-site-5))
 dll_rva = data_rva + len(data)
 data.extend(b"ScarletLightgun.dll\0")
 struct.pack_into("<IIIII",data,descriptor,lookup_rva,0,0,dll_rva,iat_rva)
-struct.pack_into("<Q",data,lookup_rva-data_rva,hint_rva)
-struct.pack_into("<Q",data,iat_rva-data_rva,hint_rva)
 assert len(data) < 0x1000
 
 # The game's BeginPlay binds its controller tick via this instruction.
-# Tail-jump through the new import and let the companion run the original tick.
 hook = 0x1dc6bb
-code = b"\xff\x25" + struct.pack("<i",iat_rva-code_rva-6)
 replace(offset(hook),b"\x48\x8d\x0d"+struct.pack("<i",code_rva-hook-7),
         bytes.fromhex("48 8d 0d 0e 20 00 00"))
 replace(pe+6,struct.pack("<H",count+2))

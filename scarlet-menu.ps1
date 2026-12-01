@@ -118,6 +118,21 @@ $selectCombo = {
 $inputModes = [ordered]@{ Mouse='Mouse'; Gamepad='Gamepad (XInput)'; Sinden='Sinden (Windows mouse)'; RawInput='Lightgun (Raw Input)' }
 & $fillCombo $controls.InputMode @($inputModes.Keys | ForEach-Object { @{Code=$_;Label=$inputModes[$_]} })
 & $fillCombo $controls.GamepadSensitivity @(50,75,100,125,150,175 | ForEach-Object { @{Code=$_;Label=('{0}%' -f $_)} })
+& $fillCombo $controls.CreditMode @(
+    @{Code='FreePlay';Label='Free Play'}
+    @{Code='Manual';Label='Manual credits'}
+    @{Code='Budget';Label='Fixed credit budget'}
+)
+& $fillCombo $controls.CreditBudget @(1..99 | ForEach-Object { @{Code=$_;Label=[string]$_} })
+$controls.CreditMode.Add_SelectionChanged({
+    $mode=$controls.CreditMode.SelectedItem.Tag
+    $controls.CreditBudgetPanel.Visibility=if ($mode -eq 'Budget') { 'Visible' } else { 'Collapsed' }
+    $controls.CreditHint.Text=switch ($mode) {
+        'Manual' { 'Start at zero. Press 5 or click the left stick in Gamepad mode to add a credit.' }
+        'Budget' { 'Both players share this budget. It resets when you relaunch the game.' }
+    }
+    $controls.CreditHint.Visibility=if ($controls.CreditHint.Text) { 'Visible' } else { 'Collapsed' }
+})
 if ($fromPause) { $controls.PauseHint.Visibility='Visible' }
 & $fillCombo $controls.BorderWidth @(
     @{Code=0;Label='Off'}
@@ -212,6 +227,8 @@ $loadSettings = {
     $controls.VSync.IsChecked=$settings.VSync
     $controls.AudioFix.IsChecked=$settings.StereoFix
     $controls.MuteCreditSounds.IsChecked=$settings.MuteCreditSounds
+    & $selectCombo $controls.CreditBudget $settings.CreditBudget
+    & $selectCombo $controls.CreditMode $settings.CreditMode
     & $selectCombo $controls.InputMode $settings.InputMode
     & $selectCombo $controls.GamepadSensitivity $settings.GamepadSensitivity
     & $selectCombo $controls.BorderWidth ([int]$settings.BorderWidth)
@@ -271,6 +288,8 @@ $controls.Save.Add_Click({
             VSync=[bool]$controls.VSync.IsChecked
             StereoFix=[bool]$controls.AudioFix.IsChecked
             MuteCreditSounds=[bool]$controls.MuteCreditSounds.IsChecked
+            CreditMode=[string]$controls.CreditMode.SelectedItem.Tag
+            CreditBudget=[int]$controls.CreditBudget.SelectedItem.Tag
             InputMode=[string]$controls.InputMode.SelectedItem.Tag
             GamepadSensitivity=[int]$controls.GamepadSensitivity.SelectedItem.Tag
             BorderWidth=[int]$controls.BorderWidth.SelectedItem.Tag

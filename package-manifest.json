@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "v1.0.11",
+  "version": "v1.0.12",
   "files": [
     {
       "path": "Launcher.cs",
@@ -12,19 +12,19 @@
     },
     {
       "path": "README.md",
-      "sha256": "76df0676c90d7c5a9340caed5809cbbfbec67a71ba26e6094e69ca0fd2033166"
+      "sha256": "1201454a0102a280fa0bedee8f85da70696b3f43a683d62e8a12fc6483ef8639"
     },
     {
       "path": "RELEASE-NOTES.md",
-      "sha256": "aa637b2500c3067abec9b1c9c4b840f7b50de76867171ee5987a286605164ab6"
+      "sha256": "64a74744888f87d32243e7a3a921fadc94850732561c398cb48b44139406f323"
     },
     {
       "path": "ScarletLightgun.dll",
-      "sha256": "3a587f73ba4e5a4c4d7c87c83c2bf7c7181a3278e94cdcdf2b8eabe4a239b24f"
+      "sha256": "663b209ec8939a351679bb94f876305a2d08708a3cc1aba83645179c681aba1d"
     },
     {
       "path": "build-scarlet-lightgun-patch.py",
-      "sha256": "db2d7cc162a9b4b9af1ee352a5f5802ec4c01987a8cb976d3d863513aca81fd9"
+      "sha256": "fe1f629b9b5a35ad9e5302b7cc097207e05f7e1bedf7533725cef885ad009d46"
     },
     {
       "path": "scarlet-aim-patch.json",
@@ -36,19 +36,19 @@
     },
     {
       "path": "scarlet-lightgun-patch.json",
-      "sha256": "67f35f16765e608cc0076cee33afc0c254a1172c64d4b96308e13a7c327a6a4a"
+      "sha256": "2d4004ae87bb4cf055bda128252ea0f0af69c8775f93d5aafecb827e66226e0b"
     },
     {
       "path": "scarlet-lightgun.c",
-      "sha256": "baa446d3fe1a7ad1ab7d4bab1897988859367ae126c1d2031fe94a75b60a0316"
+      "sha256": "3aabe2d40f3089d1ceb145f3bc47547fdf03274ea6af91029cdaa63af555cdff"
     },
     {
       "path": "scarlet-menu.ps1",
-      "sha256": "65d576cab322270fab81ea00849e73a2d30c222649c4acda1f3a3656e2d165dd"
+      "sha256": "3829dea6509e7f7c970d264b392b2bf48272a919bd9676be2e0ba57cc85ca41c"
     },
     {
       "path": "scarlet-menu.xaml",
-      "sha256": "e93cdb823c3a19fdc49868715170ce19c8f74d223340b35edb8f031b91b9af28"
+      "sha256": "12a0461a96182753c41db0fb92ddf565d3933ea9c01e2d0c7e6bdfcc41b5ba9e"
     },
     {
       "path": "scarlet-reticle.h",
@@ -56,7 +56,7 @@
     },
     {
       "path": "scarlet-settings.ps1",
-      "sha256": "c900df42141070aec4d34732b7bc45737a94e83e6dd60f2b1220e19fdf1d30a0"
+      "sha256": "4893f1630ac0bbb64e824d5aa1425563fec8bbaa3460ae9f67f95aab4192a96f"
     },
     {
       "path": "scarlet-update.ps1",
@@ -64,7 +64,7 @@
     },
     {
       "path": "scarlet-version.txt",
-      "sha256": "eeae2737eaec260fcfdfff772dfb478cda16a1a9478d873437d73cc5e8e8e8a3"
+      "sha256": "a2ed015e2eab91f5282e35704f3f833e0b2dc94f883cc47c15c7c6383dd34b80"
     }
   ]
 }

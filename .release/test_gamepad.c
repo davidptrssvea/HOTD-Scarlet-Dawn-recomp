@@ -163,7 +163,32 @@ int main(void)
     updateGamepads(false);
     assert(pauseRequested && eventCount == 0);
 
+    SendMessageW(gameWindow, WM_KEYDOWN, '5', 1);
+    assert(creditMode == FREE_PLAY && creditBalance == 0);
+
+    creditMode = MANUAL_CREDITS;
+    SendMessageW(gameWindow, WM_KEYDOWN, '5', 1);
+    SendMessageW(gameWindow, WM_KEYDOWN, '5', (1L << 30) | 1);
+    SendMessageW(gameWindow, WM_KEYUP, '5', (1L << 30) | 1);
+    assert(ScarletGetCredit(NULL) == 1);
+    samples[3].Gamepad.wButtons = XINPUT_GAMEPAD_LEFT_THUMB;
+    updateGamepads(false);
+    updateGamepads(false);
+    assert(ScarletGetCredit(NULL) == 2);
+    assert(ScarletGetGameCost(NULL,0) == 1 && ScarletGetGameCost(NULL,1) == 1);
+    assert(!ScarletPayGameCost(NULL,0,-1) && !ScarletPayGameCost(NULL,0,3));
+    assert(ScarletPayGameCost(NULL,0,1) && ScarletPayGameCost(NULL,1,1));
+    assert(ScarletIsZeroCredit(NULL) && !ScarletIsGameCostEnough(NULL,1,1));
+    for (unsigned i=0; i<MAX_CREDITS+1; ++i) insertCredit();
+    assert(ScarletGetCredit(NULL) == MAX_CREDITS && !ScarletGetAddableCoin(NULL));
+
+    creditMode = CREDIT_BUDGET;
+    creditBalance = 2;
+    SendMessageW(gameWindow, WM_KEYDOWN, '5', 1);
+    assert(ScarletGetCredit(NULL) == 2 && !ScarletGetAddableCoin(NULL));
+    assert(ScarletPayGameCost(NULL,0,2) && !ScarletPayGameCost(NULL,1,1));
+
     DestroyWindow(gameWindow);
-    puts("PASS: XInput assignment, independent aim, dead zones, gameplay buttons, focus and disconnect");
+    puts("PASS: XInput, cursor, credit input, shared balance and credit limits");
     return 0;
 }
