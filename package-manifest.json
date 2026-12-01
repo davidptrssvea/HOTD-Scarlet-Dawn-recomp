@@ -20,7 +20,7 @@
     },
     {
       "path": "ScarletLightgun.dll",
-      "sha256": "663b209ec8939a351679bb94f876305a2d08708a3cc1aba83645179c681aba1d"
+      "sha256": "daa78a91e0f99fa90eca1e084e037b1f81f888c79286b40702780d58e350bfe0"
     },
     {
       "path": "build-scarlet-lightgun-patch.py",
@@ -36,11 +36,11 @@
     },
     {
       "path": "scarlet-lightgun-patch.json",
-      "sha256": "2d4004ae87bb4cf055bda128252ea0f0af69c8775f93d5aafecb827e66226e0b"
+      "sha256": "58df4e54ab061a799f5e3c8e42cbdbe89c7cb580e2c88af13d898d36a4fb9465"
     },
     {
       "path": "scarlet-lightgun.c",
-      "sha256": "3aabe2d40f3089d1ceb145f3bc47547fdf03274ea6af91029cdaa63af555cdff"
+      "sha256": "343db8ed6c7223a87b9052071be4af64cb6e6a71dc255608843ae0f29832c426"
     },
     {
       "path": "scarlet-menu.ps1",

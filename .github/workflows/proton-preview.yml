@@ -1,0 +1,39 @@
+name: Proton preview
+on:
+  push:
+    tags: ['proton-preview.*']
+permissions:
+  contents: write
+jobs:
+  package-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test PowerShell-free preparation
+        run: python3 .release/test_proton_launcher.py -v
+      - name: Publish the verified preview package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          archive="$(python3 .release/package_proton.py)"
+          digest="sha256:$(sha256sum "$archive" | cut -d ' ' -f 1)"
+          if ! draft="$(gh release view "$tag" --json isDraft --jq .isDraft)"; then
+            gh release create "$tag" --verify-tag --draft --prerelease \
+              --title "Scarlet Dawn Proton ${tag#proton-}" --notes-file PROTON.md
+            draft=true
+          fi
+          if [[ "$draft" == true ]]; then
+            gh release upload "$tag" "$archive" --clobber
+          fi
+          release_id="$(gh release view "$tag" --json databaseId --jq .databaseId)"
+          uploaded="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" |
+            jq -r --arg asset "$(basename "$archive")" '.[] | select(.state == "uploaded" and .name == $asset) | .digest')"
+          [[ "$uploaded" == "$digest" ]]
+          if [[ "$draft" == true ]]; then
+            gh release edit "$tag" --draft=false --prerelease --latest=false
+          fi
+          [[ "$(gh release view "$tag" --json isDraft,isPrerelease --jq '.isDraft == false and .isPrerelease == true')" == true ]]

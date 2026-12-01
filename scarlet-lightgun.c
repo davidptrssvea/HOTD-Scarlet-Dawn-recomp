@@ -50,6 +50,7 @@ static LONGLONG gamepadTick, gamepadFrequency;
 static ULONGLONG nextGamepadScan;
 static unsigned cursorHideCalls, gamepadSensitivity = 100;
 static bool pauseRequested;
+static bool pauseHasSettings;
 static HWND pauseWindow;
 
 enum CreditMode { FREE_PLAY, MANUAL_CREDITS, CREDIT_BUDGET };
@@ -551,6 +552,7 @@ static BOOL CALLBACK findWindow(HWND hwnd, LPARAM unused)
 static void readEnvironment(void)
 {
     wchar_t value[16] = L"";
+    pauseHasSettings = GetEnvironmentVariableW(L"SCARLET_SETTINGS_ROOT",NULL,0) != 0;
     GetEnvironmentVariableW(L"SCARLET_GUN_MODE",value,ARRAYSIZE(value));
     rawMode = !wcscmp(value,L"RawInput");
     gamepadMode = !wcscmp(value,L"Gamepad");
@@ -787,7 +789,7 @@ static LRESULT CALLBACK pauseProc(HWND window, UINT message, WPARAM wp, LPARAM l
         pauseKeys=keys;
         if (GetForegroundWindow()!=window) return 0;
         if (pressed & MENU_BACK) resumeGame(window);
-        else if (pressed & (MENU_UP | MENU_DOWN)) {
+        else if (pauseButtons[1] && (pressed & (MENU_UP | MENU_DOWN))) {
             pauseSelection ^= 1;
             SetFocus(pauseButtons[pauseSelection]);
         } else if (pressed & MENU_SELECT) {
@@ -801,6 +803,7 @@ static LRESULT CALLBACK pauseProc(HWND window, UINT message, WPARAM wp, LPARAM l
         pauseSettings=NULL;
         pauseWindow=NULL;
         pauseContext=NULL;
+        pauseButtons[0]=pauseButtons[1]=NULL;
         gamepadTick=0;
     }
     return DefWindowProcW(window,message,wp,lp);
@@ -820,18 +823,20 @@ static bool beginPause(void *controller)
     RegisterClassW(&cls);
     RECT area;
     GetWindowRect(gameWindow,&area);
+    const int height = pauseHasSettings ? 172 : 116;
     pauseWindow=CreateWindowExW(WS_EX_TOOLWINDOW,L"ScarletPause",L"Scarlet Dawn paused",
-        WS_POPUP|WS_CAPTION|WS_SYSMENU,(area.left+area.right-320)/2,(area.top+area.bottom-172)/2,
-        320,172,gameWindow,NULL,instance,NULL);
+        WS_POPUP|WS_CAPTION|WS_SYSMENU,(area.left+area.right-320)/2,(area.top+area.bottom-height)/2,
+        320,height,gameWindow,NULL,instance,NULL);
     if (pauseWindow) {
-        for (unsigned index=0; index<2; ++index) {
+        for (unsigned index=0; index<(pauseHasSettings?2u:1u); ++index) {
             pauseButtons[index]=CreateWindowW(L"BUTTON",index?L"Settings":L"Resume",
                 WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_PUSHBUTTON,18,18+47*(int)index,268,36,pauseWindow,
                 (HMENU)(UINT_PTR)(PAUSE_RESUME+index),instance,NULL);
             if (pauseButtons[index]) SendMessageW(pauseButtons[index],WM_SETFONT,(WPARAM)GetStockObject(DEFAULT_GUI_FONT),TRUE);
         }
     }
-    if (!pauseWindow || !pauseButtons[0] || !pauseButtons[1] || !SetTimer(pauseWindow,PAUSE_TIMER,25,NULL)) {
+    if (!pauseWindow || !pauseButtons[0] || (pauseHasSettings && !pauseButtons[1]) ||
+        !SetTimer(pauseWindow,PAUSE_TIMER,25,NULL)) {
         if (pauseWindow) DestroyWindow(pauseWindow);
         setPaused(controller,false);
         pauseContext=NULL;
