@@ -2,6 +2,8 @@
 
 Download and extract [ScarletDawn-Proton-v1.0.12.zip](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases/tag/proton-preview.1). The launcher uses Python 3.11 or newer and [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) to run the Windows game with Proton. Use an extracted copy of the supported Scarlet Dawn Export game.
 
+For the community-reported USB lightgun setup, see the [Steam Deck lightgun guide](STEAM-DECK-LIGHTGUN.md).
+
 ## Required arcade dump
 
 Use the extracted **Scarlet Dawn (2018) Export** build. Point `--dump` at the `WindowsNoEditor` directory and keep the game’s original folder structure intact. These are the paths to check before running the launcher.
@@ -68,4 +70,4 @@ python3 scarlet-proton.py "$HOME/Games/Scarlet Dawn" --set InputMode=Gamepad --s
 
 Credit modes are `FreePlay`, `Manual` and `Budget`. Manual uses **5** on the keyboard or **L3** in Gamepad mode. View / Back or **Esc** opens the pause menu. Change settings between runs using the command line or JSON file. The game writes logs to `Local/Logs` and this starter keeps its default Wine prefix in `Local/ProtonPrefix`. Set `PROTONPATH` to select an installed Proton build for umu.
 
-The preview targets x86-64 Linux. The test environment uses Ubuntu 24.04 under WSL2, umu-launcher 1.4.4, GE-Proton11-16 and DXVK in X11. Steam Deck and physical lightgun coverage are pending.
+The preview targets x86-64 Linux. The test environment uses Ubuntu 24.04 under WSL2, umu-launcher 1.4.4, GE-Proton11-16 and DXVK in X11. Project testing on Steam Deck hardware is pending.
