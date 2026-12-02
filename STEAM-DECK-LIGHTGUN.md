@@ -1,6 +1,8 @@
 # Scarlet Dawn on Steam Deck with a USB lightgun
 
-**User-tested setup.** A community tester reported working aim with one USB lightgun in Steam Deck Desktop Mode, using a virtual pointer and Scarlet Dawn through Proton. The exact model and SteamOS version are pending. The optional bridge below is a revised example and still needs a Steam Deck hardware test. Steam Deck Gaming Mode and other lightgun setups still need testing.
+**User-tested setup.** A community tester reported working aim with a **RetroShooter RS4 Reaper** in Steam Deck Desktop Mode, running Scarlet Dawn through Proton. Aim initially failed in both Mouse and RawInput modes, and the cursor was stuck in a corner in RawInput mode. After setting up `evdev`, the cursor moved again. Aim started working after the tester added their direct-pointer bridge.
+
+The SteamOS version and off-screen reload are still pending. Gun4IR and Gaming Mode also remain unverified. The revised bridge below still needs a Steam Deck hardware test.
 
 ## Set up Scarlet Dawn in Desktop Mode
 
@@ -35,7 +37,7 @@ The community tester used a 720p window. If stereo audio preparation fails on a 
 
 Try this if the gun exposes absolute X/Y but Scarlet Dawn fails to track it in Mouse mode. The script reads one input device you specify and forwards its absolute axes and pointer buttons through an ephemeral virtual device. It needs access to the chosen event device and `/dev/uinput`. If access is denied, check your device vendor’s SteamOS setup for device-specific permissions. Run the bridge as your normal desktop user. [Linux input device properties](https://docs.kernel.org/input/event-codes.html#device-properties) · [Python-evdev documentation](https://python-evdev.readthedocs.io/en/stable/install.html#binary-wheels)
 
-Create a user-local Python environment for the bridge. If no compatible binary wheel is available for your Python version, this step stops and you can continue testing Mouse mode on its own.
+The tester's original `evdev` installation and device permission steps are still being confirmed. The example below creates a user-local Python environment for the bridge. If no compatible binary wheel is available for your Python version, this step stops and you can continue testing Mouse mode on its own.
 
 ```sh
 python3 -m venv "$HOME/.local/share/scarlet-dawn/lightgun-venv" &&
