@@ -93,6 +93,21 @@ När fixen aktiveras används tvåkanalig CRI/WASAPI med datorns standardenhet f
 
 Update the launcher, keep **Apply stereo sound fix** enabled, and start the game again. The launcher now generates the complete verified stereo patch and both ACF variants from your existing **Game** data. You do not need any additional downloads or prepatched ACF files. If the original game data is missing or unsupported, rerun **Setup.cmd** with your own supported Scarlet Dawn Export dump and select your existing installation folder. Your saved settings are retained.
 
+### Stereo fix troubleshooting
+
+If the launcher reports **“Unexpected size for the arcade sound export”**, a sound resource inside `Hodzero-WindowsNoEditor.pak` unpacked to a different size than the stereo fix expects. This can happen with a different dump revision or a modified PAK.
+
+1. To try launching again with the original audio, turn off **Apply stereo sound fix**, save your settings, and start the game.
+2. To retry the fix, extract the [latest Windows Local Builder](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases/latest). Open PowerShell in the extracted builder folder and run the command below. Replace `-DumpPath` with the path to your original, unmodified **Scarlet Dawn (2018) Export** dump or its `WindowsNoEditor` folder. Use your existing installation for `-InstallDir` to keep your settings and saves.
+
+   ```powershell
+   .\Setup.cmd -DumpPath "D:\Dumps\Scarlet Dawn\WindowsNoEditor" -InstallDir "D:\Games\ScarletDawn-PC"
+   ```
+
+3. If setup completes, turn **Apply stereo sound fix** back on, save, and launch the game.
+
+If the error persists, share your launcher version, the full error, the original audio symptom, and the size in bytes of `Hodzero\Content\Paks\Hodzero-WindowsNoEditor.pak` from the original dump. The supported PAK is **7,847,593,660 bytes**. The fix also verifies the extracted sound resources, so a matching PAK size alone does not confirm compatibility.
+
 ## Spelstyrning
 
 - Tryck **1** eller **Enter** för att starta som spelare 1.
