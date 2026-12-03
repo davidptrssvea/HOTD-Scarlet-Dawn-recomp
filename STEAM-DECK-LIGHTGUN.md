@@ -2,7 +2,7 @@
 
 **User-tested setup.** A community tester reported working aim with a **RetroShooter RS4 Reaper** in Steam Deck Desktop Mode, running Scarlet Dawn through Proton. Aim initially failed in both Mouse and RawInput modes, and the cursor was stuck in a corner in RawInput mode. After setting up `evdev`, the cursor moved again. Aim started working after the tester added their direct-pointer bridge.
 
-The SteamOS version and off-screen reload are still pending. Gun4IR and Gaming Mode also remain unverified. The revised bridge below still needs a Steam Deck hardware test.
+The tester reported that off-screen reload did not work with their original Mouse-mode setup. Proton preview.2 adds [right-click reload in Mouse mode](PROTON.md#right-click-reload-in-mouse-mode). It uses the right-click event from the existing bridge. The new option, the revised bridge below, Gun4IR and Gaming Mode still need a Steam Deck hardware test.
 
 ## Set up Scarlet Dawn in Desktop Mode
 
@@ -29,7 +29,7 @@ python3 scarlet-proton.py "$HOME/Games/Scarlet Dawn" \
   --set OffscreenReload=true
 ```
 
-The settings are saved for this installation. You can omit `--dump` on later runs. UMU may download its runtime on the first launch. Test aim, trigger, and off-screen reload during a stage. If all three work, you can go straight to [adding the game to Steam](#add-the-game-to-steam).
+The settings are saved for this installation. You can omit `--dump` on later runs. UMU may download its runtime on the first launch. Test aim and trigger during a stage. For a gun that sends a right-click from its reload button or off-screen trigger, follow the [Mouse-mode reload steps](PROTON.md#right-click-reload-in-mouse-mode). If aim and buttons work, you can go straight to [adding the game to Steam](#add-the-game-to-steam).
 
 The community tester used a 720p window. If stereo audio preparation fails on a verified Export copy, you can retry with `--set StereoFix=false` to use the original audio. Keep the executable, PAK, and ACF checks in place.
 

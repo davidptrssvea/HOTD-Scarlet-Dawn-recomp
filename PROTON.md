@@ -1,6 +1,6 @@
 # Scarlet Dawn Proton preview
 
-Download and extract [ScarletDawn-Proton-v1.0.12.zip](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases/tag/proton-preview.1). The launcher uses Python 3.11 or newer and [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) to run the Windows game with Proton. Use an extracted copy of the supported Scarlet Dawn Export game.
+Download and extract [ScarletDawn-Proton-proton-preview.2.zip](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases/tag/proton-preview.2). The launcher uses Python 3.11 or newer and [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) to run the Windows game with Proton. Use an extracted copy of the supported Scarlet Dawn Export game.
 
 For the community-reported USB lightgun setup, see the [Steam Deck lightgun guide](STEAM-DECK-LIGHTGUN.md).
 
@@ -24,7 +24,7 @@ WindowsNoEditor/
             └── Hodzero-WindowsNoEditor.pak
 ```
 
-Use the original Shipping executable. The launcher checks its SHA-256, the size of the PAK, and the ACF checksum. It prepares the input and audio patches locally. [Supported Scarlet Dawn executable checksum](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/blob/proton-preview.1/scarlet-aim-patch.json)
+Use the original Shipping executable. The launcher checks its SHA-256, the size of the PAK, and the ACF checksum. It prepares the input and audio patches locally. [Supported Scarlet Dawn executable checksum](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/blob/proton-preview.2/scarlet-aim-patch.json)
 
 ## Find the Proton launcher
 
@@ -36,6 +36,18 @@ python3 scarlet-proton.py "$HOME/Games/Scarlet Dawn" --dump "/path/to/WindowsNoE
 ```
 
 Run the same command without `--dump` next time. You can also point it at an existing builder installation with a `Game` and `Local` folder. The starter prepares the verified executable, input and sound patches locally, then launches through Proton. Use `--prepare-only` to prepare or validate the installation without starting the game.
+
+## Right-click reload in Mouse mode
+
+With `MouseRightClickReload=true`, a right-click delivered to the game reloads Player 1 in Mouse mode. The lightgun or its bridge needs to send a standard right mouse button (`BTN_RIGHT`). Keep using your existing bridge and launch shortcut.
+
+If the shortcut uses preview.1, extract the preview.2 files over the old **Proton starter** files. From the starter folder, run this once using the same game installation path as your shortcut.
+
+```sh
+python3 scarlet-proton.py "$HOME/Games/Scarlet Dawn" --prepare-only --set MouseRightClickReload=true
+```
+
+Launch as usual and test the button during gameplay. With `MouseRightClickReload=false`, right-click switches weapons as before. This option is separate from `OffscreenReload` in the dedicated lightgun modes.
 
 ## Add the game to Steam
 
