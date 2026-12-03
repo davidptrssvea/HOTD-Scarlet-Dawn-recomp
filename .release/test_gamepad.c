@@ -10,6 +10,12 @@ static bool connected[XUSER_MAX_COUNT];
 static ULONGLONG clockMs;
 static int cursorCount;
 static HCURSOR cursorShape;
+static HWND foregroundWindow;
+
+static HWND WINAPI testForegroundWindow(void)
+{
+    return foregroundWindow;
+}
 
 static int WINAPI testShowCursor(BOOL show)
 {
@@ -53,6 +59,7 @@ static ULONGLONG WINAPI testGetTickCount(void)
 #define GetCursorInfo testCursorInfo
 #define GetCursorPos testCursorPos
 #define SetCursor testSetCursor
+#define GetForegroundWindow testForegroundWindow
 #include "../scarlet-lightgun.c"
 
 static void expectEvent(unsigned index, unsigned player, enum GunEvent kind)
@@ -188,7 +195,35 @@ int main(void)
     assert(ScarletGetCredit(NULL) == 2 && !ScarletGetAddableCoin(NULL));
     assert(ScarletPayGameCost(NULL,0,2) && !ScarletPayGameCost(NULL,1,1));
 
+    SetEnvironmentVariableW(L"SCARLET_MOUSE_RIGHT_CLICK_RELOAD", L"1");
+    readEnvironment();
+    assert(!mouseRightClickReload && gamepadMode);
+    SetEnvironmentVariableW(L"SCARLET_GUN_MODE", L"Mouse");
+    SetEnvironmentVariableW(L"SCARLET_MOUSE_RIGHT_CLICK_RELOAD", L"0");
+    readEnvironment();
+    foregroundWindow = gameWindow;
+    SendMessageW(gameWindow, WM_RBUTTONDOWN, MK_RBUTTON, MAKELPARAM(100, 100));
+    assert(!mouseRightClickReload && !mouseReloadHeld && !mouseReloadPending);
+    SetEnvironmentVariableW(L"SCARLET_MOUSE_RIGHT_CLICK_RELOAD", L"1");
+    readEnvironment();
+    assert(mouseRightClickReload && !gunMode);
+    SendMessageW(gameWindow, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(100, 100));
+    assert(!mouseReloadPending);
+    SendMessageW(gameWindow, WM_RBUTTONDOWN, MK_RBUTTON, MAKELPARAM(100, 100));
+    assert(mouseReloadHeld && mouseReloadPending);
+    mouseReloadPending = false;
+    SendMessageW(gameWindow, WM_RBUTTONDBLCLK, MK_RBUTTON, MAKELPARAM(100, 100));
+    assert(mouseReloadHeld && !mouseReloadPending);
+    SendMessageW(gameWindow, WM_RBUTTONUP, 0, MAKELPARAM(100, 100));
+    SendMessageW(gameWindow, WM_RBUTTONDBLCLK, MK_RBUTTON, MAKELPARAM(100, 100));
+    assert(mouseReloadHeld && mouseReloadPending);
+    SendMessageW(gameWindow, WM_KILLFOCUS, 0, 0);
+    assert(!mouseReloadHeld && !mouseReloadPending);
+    foregroundWindow = NULL;
+    SendMessageW(gameWindow, WM_RBUTTONDOWN, MK_RBUTTON, MAKELPARAM(100, 100));
+    assert(!mouseReloadHeld && !mouseReloadPending);
+
     DestroyWindow(gameWindow);
-    puts("PASS: XInput, cursor, credit input, shared balance and credit limits");
+    puts("PASS: XInput, cursor, credits and opt-in Mouse right-click input");
     return 0;
 }

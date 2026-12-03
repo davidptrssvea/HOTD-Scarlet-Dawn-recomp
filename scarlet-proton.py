@@ -32,7 +32,8 @@ INI_KEY = re.compile(r"^\s*([^;#=]+?)\s*=")
 DEFAULTS = {
     "Resolution": "1280x720", "Scale": 75, "Quality": 0, "Display": "Windowed", "VSync": False,
     "StereoFix": True, "InputMode": "Mouse", "Gun1": "auto", "Gun2": "disabled", "BorderWidth": 50,
-    "OffscreenReload": True, "SindenSwitchWeaponOnReload": False, "MuteCreditSounds": False,
+    "OffscreenReload": True, "MouseRightClickReload": False, "SindenSwitchWeaponOnReload": False,
+    "MuteCreditSounds": False,
     "CreditMode": "FreePlay", "CreditBudget": 3, "ReticleStyle": "Original", "ReticleSize": 2,
     "ReticleColor": "White", "GamepadSensitivity": 100, "FrameCap": 60, "MotionBlur": 0,
     "AntiAliasing": -1, "Shadows": -1, "TextureDetail": -1, "TexturePool": -1, "Effects": -1,
@@ -445,6 +446,7 @@ def launch(root, exe, settings, width, height, runner):
         "CREDIT_MODE": s["CreditMode"], "CREDIT_BUDGET": s["CreditBudget"],
         "GUN_MODE": s["InputMode"], "GUN_P1": s["Gun1"], "GUN_P2": s["Gun2"],
         "GUN_RELOAD": int(s["OffscreenReload"]), "GAMEPAD_SENSITIVITY": s["GamepadSensitivity"],
+        "MOUSE_RIGHT_CLICK_RELOAD": int(s["InputMode"] == "Mouse" and s["MouseRightClickReload"]),
         "GUN_BORDER": s["BorderWidth"] if s["InputMode"] in ("RawInput", "Sinden") else 0,
         "SINDEN_SWITCH_WEAPON_ON_RELOAD": int(s["SindenSwitchWeaponOnReload"] and s["InputMode"] == "Sinden"),
         "RETICLE_STYLE": s["ReticleStyle"], "RETICLE_SIZE": s["ReticleSize"], "RETICLE_COLOR": s["ReticleColor"],

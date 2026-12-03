@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("scarlet_proton", Path(__file__).resolve().parents[1] / "scarlet-proton.py")
 scarlet = importlib.util.module_from_spec(spec)
@@ -65,6 +66,25 @@ class ProtonLauncherTests(unittest.TestCase):
     def test_wine_arguments_preserve_spaces_and_unicode(self):
         path = Path("/home/qa/Spel åä/Scarlet Dawn/Profile")
         self.assertEqual(scarlet.wine_path(path), r"Z:\home\qa\Spel åä\Scarlet Dawn\Profile")
+
+    def test_right_click_reload_is_opt_in_for_mouse(self):
+        (self.root / "Game").mkdir()
+        settings_file = self.root / "Local/Settings.json"
+        settings_file.parent.mkdir()
+        settings_file.write_text('{"InputMode":"Mouse","ReticleStyle":"Dot","Extra":7}')
+        variants = [([], "0"), (["MouseRightClickReload=true"], "1"), ([], "1"),
+                    (["InputMode=RawInput"], "0"), (["InputMode=Sinden"], "0"),
+                    (["InputMode=Gamepad"], "0"), (["InputMode=Mouse"], "1"),
+                    (["MouseRightClickReload=false"], "0")]
+        for overrides, expected in variants:
+            with self.subTest(overrides=overrides):
+                settings = scarlet.load_settings(settings_file, overrides)
+                with patch.object(scarlet.subprocess, "call", return_value=0) as runner:
+                    scarlet.launch(self.root, self.root / "game.exe", settings, "1280", "720", "umu-run")
+                self.assertEqual(runner.call_args.kwargs["env"]["SCARLET_MOUSE_RIGHT_CLICK_RELOAD"], expected)
+        saved = json.loads(settings_file.read_text())
+        self.assertEqual(saved["ReticleStyle"], "Dot")
+        self.assertEqual(saved["Extra"], 7)
 
 
 if __name__ == "__main__":

@@ -3,10 +3,13 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 root = Path(__file__).resolve().parents[1]
-tag = (root / "scarlet-version.txt").read_text().strip()
+if len(sys.argv) != 2 or not re.fullmatch(r"proton-preview\.[1-9][0-9]*", sys.argv[1]):
+    sys.exit("Usage: package_proton.py proton-preview.N")
+tag = sys.argv[1]
 name = "ScarletDawn-Proton"
 paths = ("scarlet-proton.py", "scarlet-aim-patch.json", "scarlet-lightgun-patch.json",
          "ScarletLightgun.dll", "PROTON.md")

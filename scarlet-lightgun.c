@@ -32,6 +32,7 @@ static struct Event {
 } events[64];
 static unsigned eventCount;
 static bool clearButtons, initialized, gunMode, rawMode, gamepadMode, reloadEnabled, switchWeaponOnReload;
+static bool mouseRightClickReload, mouseReloadHeld, mouseReloadPending;
 static unsigned borderWidth;
 static HWND gameWindow, borderWindow;
 static RECT borderBounds;
@@ -388,6 +389,7 @@ static LRESULT CALLBACK gameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT
 {
     (void)data;
     if (msg == WM_NCDESTROY) {
+        mouseReloadHeld = mouseReloadPending = false;
         if (pauseWindow) DestroyWindow(pauseWindow);
         releaseGamepadCursor();
         RemoveWindowSubclass(hwnd, gameProc, id);
@@ -407,6 +409,7 @@ static LRESULT CALLBACK gameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT
         return TRUE;
     }
     if (msg == WM_KILLFOCUS) {
+        mouseReloadHeld = mouseReloadPending = false;
         releaseGamepadCursor();
         clearReticles();
         if (borderWindow) ShowWindow(borderWindow,SW_HIDE);
@@ -423,6 +426,17 @@ static LRESULT CALLBACK gameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT
         return 0;
     }
     if (wp == '5' && msg == WM_KEYDOWN && !(lp & (1L << 30)) && !pauseWindow) insertCredit();
+    if (mouseRightClickReload && GetForegroundWindow() == hwnd) {
+        switch (msg) {
+        case WM_RBUTTONDOWN: case WM_RBUTTONDBLCLK:
+            if (!pauseWindow && !mouseReloadHeld) mouseReloadPending = true;
+            mouseReloadHeld = true;
+            return 0;
+        case WM_RBUTTONUP:
+            mouseReloadHeld = false;
+            return 0;
+        }
+    }
     if (!gunMode) return DefSubclassProc(hwnd,msg,wp,lp);
     if (gamepadMode && (msg == WM_MOUSEMOVE || msg == WM_MOUSEWHEEL || pointerMessage(msg)))
         return pointerMessage(msg) && msg >= WM_XBUTTONDOWN ? TRUE : 0;
@@ -558,6 +572,9 @@ static void readEnvironment(void)
     gamepadMode = !wcscmp(value,L"Gamepad");
     const bool sinden = !wcscmp(value,L"Sinden");
     gunMode = rawMode || sinden || gamepadMode;
+    mouseRightClickReload = !wcscmp(value,L"Mouse") &&
+        GetEnvironmentVariableW(L"SCARLET_MOUSE_RIGHT_CLICK_RELOAD",value,ARRAYSIZE(value)) == 1 &&
+        value[0] == L'1';
     configureReticle();
     if (gamepadMode) {
         LARGE_INTEGER frequency;
@@ -909,6 +926,13 @@ __declspec(dllexport) void ScarletLightgunTick(void *controller)
     if (!gameWindow) return;
     if (pauseWindow || beginPause(controller)) return;
     if (!gunMode) {
+        if (mouseReloadPending) {
+            mouseReloadPending = false;
+            /* Invoke the arcade reload event, then restore the native mouse's screen state. */
+            const bool inside = ((const uint8_t *)controller)[0xb65] != 0;
+            callGame(controller,0,SCREEN_OUT);
+            if (inside) callGame(controller,0,SCREEN_IN);
+        }
         updateReticles(controller);
         return;
     }

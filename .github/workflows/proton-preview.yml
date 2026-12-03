@@ -19,7 +19,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="$GITHUB_REF_NAME"
-          archive="$(python3 .release/package_proton.py)"
+          archive="$(python3 .release/package_proton.py "$tag")"
           digest="sha256:$(sha256sum "$archive" | cut -d ' ' -f 1)"
           if ! draft="$(gh release view "$tag" --json isDraft --jq .isDraft)"; then
             gh release create "$tag" --verify-tag --draft --prerelease \
