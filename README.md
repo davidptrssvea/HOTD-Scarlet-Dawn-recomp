@@ -20,7 +20,7 @@ Du kan också ange **-DumpPath** och **-InstallDir** till **setup.ps1**. Om den 
 
 ## Attract-Mode and other frontends
 
-These instructions are for an installed copy of [Scarlet Dawn v1.0.11](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases/tag/v1.0.11). Open the regular launcher once to choose and save your controls. Both methods below apply those saved settings and load the input patch when starting the game.
+These instructions are for an installed copy of [Scarlet Dawn](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases/latest). Open the regular launcher once to choose and save your controls. Both methods below apply those saved settings and load the input patch when starting the game.
 
 ### Quick launch
 
@@ -37,6 +37,7 @@ $ErrorActionPreference = 'Stop'
 $lock = [IO.File]::Open((Join-Path $PSScriptRoot 'Local\Run.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
 try {
     $launch = New-ScarletStartInfo $PSScriptRoot (Get-ScarletSettings $PSScriptRoot)
+    if ($launch.AudioWarning) { Write-Warning "$($launch.AudioWarning) Starting with original audio. Details: $($launch.AudioLog)" }
     $game = [Diagnostics.Process]::Start($launch.Process)
     $game.WaitForExit()
     $code = $game.ExitCode
@@ -97,7 +98,7 @@ Update the launcher, keep **Apply stereo sound fix** enabled, and start the game
 
 If the launcher reports **“Unexpected size for the arcade sound export”**, a sound resource inside `Hodzero-WindowsNoEditor.pak` unpacked to a different size than the stereo fix expects. This can happen with a different dump revision or a modified PAK.
 
-1. To try launching again with the original audio, turn off **Apply stereo sound fix**, save your settings, and start the game.
+1. On v1.0.13 or later, choose **Yes** when the launcher offers to start with original audio. This applies to the current session. Turn off **Apply stereo sound fix** in Settings if you want to use original audio by default. Stereo errors that can fall back to original audio are logged to `Local\Logs\ScarletAudio-*.log`.
 2. To retry the fix, extract the [latest Windows Local Builder](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases/latest). Open PowerShell in the extracted builder folder and run the command below. Replace `-DumpPath` with the path to your original, unmodified **Scarlet Dawn (2018) Export** dump or its `WindowsNoEditor` folder. Use your existing installation for `-InstallDir` to keep your settings and saves.
 
    ```powershell

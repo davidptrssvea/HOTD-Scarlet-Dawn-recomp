@@ -67,8 +67,9 @@ $work=Join-Path $InstallDir ('.scarlet-setup-'+[guid]::NewGuid().ToString('N'))
 try {
     if (Test-ScarletGameRunning $InstallDir) { throw 'Close the running game before installing.' }
     [void][IO.Directory]::CreateDirectory($work)
+    try { Complete-ScarletStereoFiles $InstallDir @($dump) }
+    catch { Write-Warning "Could not prepare optional stereo files during Setup: $($_.Exception.Message)" }
     if (!$installed) {
-        Complete-ScarletStereoFiles $InstallDir @($dump)
         if ($serial -eq $ScarletStereoAcf -and
             (![IO.File]::Exists((Join-Path $local ('Audio/'+$ScarletStereoName))) -or
              (Get-ScarletSHA256 (Join-Path $local ('Audio/'+$ScarletStereoName))) -notin $ScarletStereoHash,$ScarletLegacyStereoHash)) {
@@ -86,15 +87,14 @@ try {
         }
         [IO.Directory]::Move($stagedGame,$game)
     }
-    # Generate missing stereo resources for existing installations too.
-    Complete-ScarletStereoFiles $InstallDir @($dump)
     if ($dump) { Set-ScarletFile (Join-Path $local 'dump-path.txt') $dump }
     $program=Join-Path $work 'program'
     [void][IO.Directory]::CreateDirectory($program)
     foreach ($file in $files) { [IO.File]::Copy((Join-Path $PSScriptRoot $file),(Join-Path $program $file)) }
     Install-HotdManagedFiles $program $InstallDir (Join-Path $work 'backup') $files
     $settings=Get-ScarletSettings $InstallDir
-    [void](New-ScarletStartInfo $InstallDir $settings)
+    $launch=New-ScarletStartInfo $InstallDir $settings
+    if ($launch.AudioWarning) { Write-Warning "$($launch.AudioWarning) The game can start with original audio. Details: $($launch.AudioLog)" }
     try { Register-Hotd4Installation $InstallDir Scarlet }
     catch { Write-Warning 'The game was installed, but automatic library registration failed. Use Locate installed game in the Game Library.' }
     Write-Host "Installed $tag. Open $(Join-Path $InstallDir 'Play Scarlet Dawn.exe')."

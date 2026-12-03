@@ -101,6 +101,55 @@ Assert $failed 'Invalid compressed resource accepted'
 Sync-ScarletStereo $r $false
 $failed=$false;try{Sync-ScarletStereo $r $true}catch{$failed=$true}
 Assert ($failed -and (Matches (Join-Path $r $acf) $ScarletOriginalAcf) -and ![IO.File]::Exists((Join-Path $r $patch))) 'Failed generation modified active audio'
+
+# Exercise launch preparation with the real audio synchronization. Substitute only the executable patching.
+& {
+    function Get-ScarletPatchedExecutable([string]$Root,[string]$Original,[string]$Variant) { $Original }
+    $exe='Game/Hodzero/Binaries/Win64/Hodzero-Win64-Shipping.exe'
+    $engine='Local/Profile/Saved/Config/WindowsNoEditor/Engine.ini'
+    $r=LinkGame 'launch-audio-fallback'
+    Text (Join-Path $r $exe) 'synthetic executable'
+    $settings=Get-ScarletSettings $r
+    $settings.StereoFix=$true
+    Save-ScarletSettings $r $settings
+    $settingsHash=Get-ScarletSHA256 (Join-Path $r 'Local/Settings.json')
+    $launch=New-ScarletStartInfo $r $settings
+    Assert (!$launch.AudioWarning -and (Matches (Join-Path $r $patch) $ScarletStereoHash)) 'Healthy launch did not use stereo'
+    Assert ([IO.File]::ReadAllText((Join-Path $r $engine)) -match '(?m)^WASAPI_NumChannels=2') 'Healthy stereo settings missing'
+
+    # Fail after the ACF has been switched, as can happen when writing the patch is denied.
+    Sync-ScarletStereo $r $false
+    $writeBytes=${function:Set-ScarletBytes}
+    function Set-ScarletBytes([string]$Path,[byte[]]$Bytes) {
+        if ([IO.Path]::GetFileName($Path) -eq $ScarletStereoName -and
+            [IO.Path]::GetFileName([IO.Path]::GetDirectoryName($Path)) -eq 'Paks') {
+            throw 'Synthetic stereo PAK write failure'
+        }
+        & $writeBytes $Path $Bytes
+    }
+    $launch=New-ScarletStartInfo $r $settings
+    Assert ($launch.AudioWarning -like '*stereo PAK write failure*') 'Partial failure did not report its cause'
+    Assert ((Matches (Join-Path $r $acf) $ScarletOriginalAcf) -and ![IO.File]::Exists((Join-Path $r $patch))) 'Partial failure did not restore original audio'
+    Assert ([IO.File]::ReadAllText((Join-Path $r $engine)) -notmatch '(?m)^(Channels|WASAPI_NumChannels|WASAPI_SamplingRate|WASAPI_BitsPerSample)=') 'Stereo INI settings survived fallback'
+    Assert ((Get-ScarletSHA256 (Join-Path $r 'Local/Settings.json')) -eq $settingsHash -and $settings.StereoFix) 'Fallback changed the saved or current stereo preference'
+
+    $r=LinkGame 'launch-unexpected-export'
+    Text (Join-Path $r $exe) 'synthetic executable'
+    $badRecipe=$recipe | ConvertTo-Json -Depth 10 | ConvertFrom-Json
+    $badRecipe.Exports[0].length--
+    $script:ScarletStereoRecipe=$badRecipe
+    try { $launch=New-ScarletStartInfo $r $settings }
+    finally { $script:ScarletStereoRecipe=$recipe }
+    Assert ($launch.Process.FileName -eq (Join-Path $r $exe) -and $launch.AudioWarning -like '*Unexpected size for the arcade sound export*') 'Reported export error blocked launch or lost its cause'
+    Assert ($launch.AudioLog -and [IO.File]::ReadAllText($launch.AudioLog).Contains($launch.AudioWarning)) 'Fallback was not logged'
+    Assert ((Matches (Join-Path $r $acf) $ScarletOriginalAcf) -and ![IO.File]::Exists((Join-Path $r $patch))) 'Bad export changed original audio'
+
+    Text (Join-Path $r $patch) 'unknown audio patch'
+    $failure=$null
+    try { [void](New-ScarletStartInfo $r $settings) } catch { $failure=$_.Exception.Message }
+    Assert ($failure -like '*Original audio could not be restored*' -and [IO.File]::ReadAllText((Join-Path $r $patch)) -eq 'unknown audio patch') 'Fallback accepted or deleted an unknown active patch'
+}
+
 if ($sourceHash) {
     Assert ((Get-ScarletSHA256 $GamePak) -eq $sourceHash) 'Source PAK modified'
     # Real Setup with synthetic data, and only process preparation stubbed.

@@ -31,6 +31,8 @@ if ($ValidateOnly -or $PrepareOnly) {
             Arguments=$launch.Process.Arguments
             WorkingDirectory=$launch.Process.WorkingDirectory
             Log=$launch.Log
+            AudioWarning=$launch.AudioWarning
+            AudioLog=$launch.AudioLog
         } | ConvertTo-Json
     } else {
         $current | ConvertTo-Json
@@ -355,6 +357,16 @@ $controls.Play.Add_Click({
     try {
         $run.Lock = [IO.File]::Open((Join-Path $root 'Local/Run.lock'),'OpenOrCreate','ReadWrite','None')
         $launch = New-ScarletStartInfo $root $settings
+        if ($launch.AudioWarning) {
+            $message = "$($launch.AudioWarning)`n`nStart with original audio for this session? Your saved setting will stay enabled."
+            $choice = [Windows.MessageBox]::Show($window,$message,'Scarlet Dawn audio','YesNo','Warning','Yes')
+            if ($choice -ne 'Yes') {
+                $run.Lock.Dispose()
+                $run.Lock=$null
+                $controls.Status.Text='Launch cancelled. Turn off Apply stereo sound fix in Settings to use original audio by default.'
+                return
+            }
+        }
         $run.Child = [Diagnostics.Process]::Start($launch.Process)
         $controls.Play.IsEnabled=$controls.Options.IsEnabled=$controls.GameLibrary.IsEnabled=$false
         $window.WindowState='Minimized'

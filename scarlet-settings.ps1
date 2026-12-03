@@ -509,7 +509,6 @@ function Sync-ScarletStereo([string]$Root, [bool]$Enabled) {
             throw 'The local game copy must use ordinary folders.'
         }
     }
-    Complete-ScarletStereoFiles $Root
     $target = Join-Path $folder $ScarletStereoName
     $patch = Join-Path $Root ("Local/Audio/" + $ScarletStereoName)
     $acf = Join-Path $Root 'Game/Hodzero/Content/Hodzero_V1/ADX/NewProject.acf'
@@ -520,21 +519,27 @@ function Sync-ScarletStereo([string]$Root, [bool]$Enabled) {
     if ($current -notin $ScarletStereoAcf,$ScarletOriginalAcf) {
         throw 'NewProject.acf differs from the known stereo and original variants.'
     }
+    # Original audio can already be usable even when the stereo cache cannot be generated or repaired.
+    if ($Enabled -or ($current -ne $wanted -and
+        (![IO.File]::Exists($replacement) -or (Get-ScarletSHA256 $replacement) -ne $wanted))) {
+        Complete-ScarletStereoFiles $Root
+    }
     if ($current -ne $wanted -and (![IO.File]::Exists($replacement) -or (Get-ScarletSHA256 $replacement) -ne $wanted)) {
         throw "The audio configuration could not be generated from the local game data. $script:ScarletStereoGenerationError Rerun Setup with your original supported Export dump."
     }
     $exists = [IO.File]::Exists($target)
-    if ($exists -and ((Get-ScarletSHA256 $target) -notin $ScarletStereoHash,$ScarletLegacyStereoHash)) {
+    $targetHash = if ($exists) { Get-ScarletSHA256 $target }
+    if ($exists -and $targetHash -notin $ScarletStereoHash,$ScarletLegacyStereoHash) {
         throw 'The existing stereo patch differs from the verified copy. Move that patch out of Paks before switching audio.'
     }
-    $patchHash=if ([IO.File]::Exists($patch)) { Get-ScarletSHA256 $patch } else { $null }
+    $patchHash = if ($Enabled -and [IO.File]::Exists($patch)) { Get-ScarletSHA256 $patch }
     if ($Enabled -and !$exists -and $patchHash -notin $ScarletStereoHash,$ScarletLegacyStereoHash) {
         throw "The stereo patch could not be generated from the local game data. $script:ScarletStereoGenerationError Rerun Setup with your original supported Export dump."
     }
     if ($current -ne $wanted) {
         Set-ScarletBytes $acf ([IO.File]::ReadAllBytes($replacement))
     }
-    if ($Enabled -and (!$exists -or ($patchHash -eq $ScarletStereoHash -and (Get-ScarletSHA256 $target) -ne $ScarletStereoHash))) {
+    if ($Enabled -and (!$exists -or ($patchHash -eq $ScarletStereoHash -and $targetHash -ne $ScarletStereoHash))) {
         Set-ScarletBytes $target ([IO.File]::ReadAllBytes($patch))
     } elseif (!$Enabled -and $exists) {
         [IO.File]::Delete($target)
@@ -746,16 +751,28 @@ function New-ScarletStartInfo([string]$Root, $Settings) {
         'r.BloomQuality'=if ($Settings.Bloom -ge 0) { $Settings.Bloom } else { $null }
         'r.FullScreenMode'=if ($Settings.Display -eq 'Borderless' -and ($Settings.InputMode -ne 'Mouse' -or $Settings.ReticleStyle -ne 'Original')) { 1 } else { $null }
     }
-    Sync-ScarletStereo $Root $Settings.StereoFix
+    $stereoEnabled = $Settings.StereoFix
+    $audioWarning = $null
+    try { Sync-ScarletStereo $Root $stereoEnabled }
+    catch {
+        if (!$stereoEnabled) { throw }
+        $stereoError = $_.Exception.Message
+        try { Sync-ScarletStereo $Root $false }
+        catch {
+            throw "The stereo sound fix failed: $stereoError`nOriginal audio could not be restored: $($_.Exception.Message)"
+        }
+        $stereoEnabled = $false
+        $audioWarning = "The stereo sound fix failed: $stereoError"
+    }
     Sync-ScarletCreditSounds $mainPak $Settings.MuteCreditSounds
     Set-ScarletIni (Join-Path $config 'Engine.ini') ([ordered]@{
         'SystemSettings'=$system
         'ConsoleVariables'=[ordered]@{ 't.MaxFPS'=$Settings.FrameCap; 'r.VSync'=[int]$Settings.VSync }
-        'Audio'=[ordered]@{ Channels=if ($Settings.StereoFix) { 2 } }
+        'Audio'=[ordered]@{ Channels=if ($stereoEnabled) { 2 } }
         '/Script/CriWareRuntime.CriWarePluginSettings'=[ordered]@{
-            WASAPI_NumChannels=$(if ($Settings.StereoFix) { 2 })
-            WASAPI_SamplingRate=$(if ($Settings.StereoFix) { 48000 })
-            WASAPI_BitsPerSample=$(if ($Settings.StereoFix) { 16 })
+            WASAPI_NumChannels=$(if ($stereoEnabled) { 2 })
+            WASAPI_SamplingRate=$(if ($stereoEnabled) { 48000 })
+            WASAPI_BitsPerSample=$(if ($stereoEnabled) { 16 })
         }
     })
     $freePlay = ($Settings.CreditMode -eq 'FreePlay').ToString().ToLowerInvariant()
@@ -770,7 +787,8 @@ function New-ScarletStartInfo([string]$Root, $Settings) {
     Set-ScarletInputDefaults (Join-Path $config 'Input.ini')
     $logs = Join-Path $Root 'Local/Logs'
     [void][IO.Directory]::CreateDirectory($logs)
-    $log = Join-Path $logs ('Hodzero-' + [DateTime]::Now.ToString('yyyyMMdd-HHmmss-fff') + '.log')
+    $stamp = [DateTime]::Now.ToString('yyyyMMdd-HHmmss-fff')
+    $log = Join-Path $logs "Hodzero-$stamp.log"
     $window = if ($Settings.Display -eq 'Windowed') { '-windowed' } else { '-fullscreen' }
     $info = [Diagnostics.ProcessStartInfo]::new()
     $aim = Get-ScarletPatchedExecutable $Root $exe 'Aim'
@@ -796,7 +814,12 @@ function New-ScarletStartInfo([string]$Root, $Settings) {
     $info.WorkingDirectory=$game
     $info.UseShellExecute=$false
     $info.CreateNoWindow=$true
-    @{ Process=$info; Log=$log }
+    $audioLog = $null
+    if ($audioWarning) {
+        $audioLog = Join-Path $logs "ScarletAudio-$stamp.log"
+        Set-ScarletFile $audioLog "$audioWarning`r`nThe game is ready to start with original audio."
+    }
+    @{ Process=$info; Log=$log; AudioWarning=$audioWarning; AudioLog=$audioLog }
 }
 
 # Shared with the other HOTD builders. Keep this section in a managed file so existing updaters can install it.
