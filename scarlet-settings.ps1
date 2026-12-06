@@ -273,42 +273,20 @@ function Get-ScarletStereoRecipe {
         # Verified Export resources and routing edits, applied only to the user's own PAK.
         $script:ScarletStereoRecipe=@'
 {
-  "PakSize": 7847593660,
   "Exports": [
     {
       "path": "Hodzero/Config/DefaultEngine.ini",
       "length": 11369,
-      "codec": 1,
-      "chunks": [
-        [
-          65099849,
-          3267
-        ]
-      ],
       "sha256": "DE54F75EE4B784EC3D1CB3FDFC9BC4429EEF1E6DDA4E2F1A5A3ECC35BAE8FA87"
     },
     {
       "path": "Hodzero/Content/HodZero_v1/ADX/NewProject.uasset",
       "length": 615,
-      "codec": 1,
-      "chunks": [
-        [
-          5119351,
-          322
-        ]
-      ],
       "sha256": "79CF5C178DD4F89DF92C5A921EAA543A7BB1048CE475A43ABD3500141833FD00"
     },
     {
       "path": "Hodzero/Content/HodZero_v1/ADX/NewProject.uexp",
       "length": 32612,
-      "codec": 1,
-      "chunks": [
-        [
-          156151881,
-          5950
-        ]
-      ],
       "sha256": "34D279A0AAD1FE6D208D5E62625995727326C4D43850557DAE9BED9D84EC7EF2"
     }
   ],
@@ -393,11 +371,11 @@ function Get-ScarletStereoRecipe {
     $script:ScarletStereoRecipe
 }
 
-function Assert-ScarletAudioBytes([byte[]]$Bytes,[string]$Expected) {
+function Assert-ScarletAudioBytes([byte[]]$Bytes,[string]$Expected,[string]$Resource='Local stereo resource') {
     $sha=[Security.Cryptography.SHA256]::Create()
     try { $actual=[BitConverter]::ToString($sha.ComputeHash($Bytes)).Replace('-','') }
     finally { $sha.Dispose() }
-    if ($actual -ne $Expected) { throw 'Local stereo resource verification failed.' }
+    if ($actual -ne $Expected) { throw "$Resource failed SHA-256 verification." }
 }
 
 function New-ScarletAudioPak([System.Collections.IDictionary]$Exports) {
@@ -428,14 +406,177 @@ function New-ScarletAudioPak([System.Collections.IDictionary]$Exports) {
     } finally { $pak.Dispose(); $index.Dispose(); $sha.Dispose() }
 }
 
+# PAK reader adapted from the earlier standalone Scarlet Dawn stereo fix.
+# Kept in this managed script for compatibility with the existing updater manifest.
+function Import-ScarletPakReader {
+    if ('ScarletDawnIndexedAudio.PakReader' -as [type]) { return }
+    Add-Type -TypeDefinition @'
+/*
+MIT License
+
+Copyright (c) 2026 Scarlet Dawn Stereo Fix contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using System.Collections.Generic;
+using System.Security.Cryptography;
+
+namespace ScarletDawnIndexedAudio {
+    public sealed class PakReader : IDisposable {
+        private sealed class Entry {
+            public long Offset, Size, OriginalSize;
+            public uint Compression, BlockSize;
+            public byte Flags;
+            public byte[] Hash;
+            public List<long[]> Blocks = new List<long[]>();
+        }
+        private readonly FileStream stream;
+        private readonly Dictionary<string, Entry> entries = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
+        private readonly long indexOffset;
+
+        public PakReader(string path) {
+            stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            try {
+                if (stream.Length < 44) throw new InvalidDataException("PAK file is too short.");
+                stream.Position = stream.Length - 44;
+                using (var br = new BinaryReader(stream, Encoding.UTF8, true)) {
+                    if (br.ReadUInt32() != 0x5a6f12e1 || br.ReadUInt32() != 4)
+                        throw new InvalidDataException("Unsupported PAK format. This release supports Unreal PAK version 4.");
+                    indexOffset = br.ReadInt64(); long indexSize = br.ReadInt64(); byte[] expectedHash = ReadExact(br, 20);
+                    if (indexOffset < 0 || indexSize < 8 || indexSize > 64 * 1024 * 1024 || indexOffset > stream.Length - 44 - indexSize)
+                        throw new InvalidDataException("Invalid PAK index bounds.");
+                    stream.Position = indexOffset; byte[] data = ReadExact(br, (int)indexSize);
+                    if (Core.Hash(data) != Core.Hex(expectedHash)) throw new InvalidDataException("PAK index checksum does not match.");
+                    using (var ir = new BinaryReader(new MemoryStream(data), Encoding.UTF8)) {
+                        if (ReadString(ir) != "../../../") throw new InvalidDataException("Unsupported PAK mount point.");
+                        int count = ir.ReadInt32();
+                        if (count < 1 || count > 1000000) throw new InvalidDataException("Invalid PAK entry count.");
+                        for (int i = 0; i < count; i++) {
+                            string name = ReadString(ir); Entry entry = ReadEntry(ir);
+                            if (entries.ContainsKey(name)) throw new InvalidDataException("Duplicate PAK entry.");
+                            entries.Add(name, entry);
+                        }
+                        if (ir.BaseStream.Position != ir.BaseStream.Length) throw new InvalidDataException("Unsupported PAK index layout.");
+                    }
+                }
+            } catch { stream.Dispose(); throw; }
+        }
+
+        private static string ReadString(BinaryReader br) {
+            int length = br.ReadInt32();
+            if (length == 0) return "";
+            if (length == Int32.MinValue || Math.Abs(length) > 32768) throw new InvalidDataException("Invalid PAK string length.");
+            bool wide = length < 0; byte[] bytes = ReadExact(br, Math.Abs(length) * (wide ? 2 : 1));
+            if (bytes[bytes.Length - 1] != 0 || (wide && bytes[bytes.Length - 2] != 0)) throw new InvalidDataException("Unterminated PAK string.");
+            return (wide ? Encoding.Unicode : new UTF8Encoding(false, true)).GetString(bytes).TrimEnd('\0');
+        }
+        private static byte[] ReadExact(BinaryReader br, int length) {
+            byte[] data = br.ReadBytes(length);
+            if (data.Length != length) throw new EndOfStreamException("Unexpected end of PAK.");
+            return data;
+        }
+        private static Entry ReadEntry(BinaryReader br) {
+            var e = new Entry(); e.Offset = br.ReadInt64(); e.Size = br.ReadInt64(); e.OriginalSize = br.ReadInt64();
+            e.Compression = br.ReadUInt32(); e.Hash = ReadExact(br, 20);
+            if (e.Compression != 0) {
+                int count = br.ReadInt32();
+                if (count < 1 || count > 16384) throw new InvalidDataException("Invalid compression block count.");
+                for (int i = 0; i < count; i++) e.Blocks.Add(new long[] { br.ReadInt64(), br.ReadInt64() });
+            }
+            e.Flags = br.ReadByte(); e.BlockSize = br.ReadUInt32(); return e;
+        }
+
+        public byte[] Extract(string name) {
+            Entry e;
+            if (!entries.TryGetValue(name, out e)) throw new InvalidDataException("Required game resource is missing: " + name);
+            if (e.Flags != 0 || e.Compression > 1) throw new InvalidDataException("Encrypted or unsupported resource: " + name);
+            if (e.Size < 0 || e.Size > 4 * 1024 * 1024 || e.OriginalSize < 0 || e.OriginalSize > 4 * 1024 * 1024 || e.Offset < 0 || e.Offset >= indexOffset)
+                throw new InvalidDataException("Invalid resource bounds: " + name);
+            stream.Position = e.Offset;
+            using (var br = new BinaryReader(stream, Encoding.UTF8, true)) {
+                Entry header = ReadEntry(br);
+                long dataOffset = stream.Position;
+                if (header.Size != e.Size || header.OriginalSize != e.OriginalSize || header.Compression != e.Compression || header.Flags != e.Flags)
+                    throw new InvalidDataException("Resource header/index mismatch: " + name);
+                if (e.Compression == 0) {
+                    if (e.Size != e.OriginalSize || stream.Position > indexOffset - e.Size) throw new InvalidDataException("Invalid uncompressed resource.");
+                    byte[] result = ReadExact(br, (int)e.Size);
+                    if (Core.Hash(result) != Core.Hex(e.Hash)) throw new InvalidDataException("Resource checksum mismatch: " + name);
+                    return result;
+                }
+                using (var output = new MemoryStream()) {
+                    foreach (long[] block in e.Blocks) {
+                        long size = block[1] - block[0];
+                        if (block[0] < dataOffset || size < 6 || size > 4 * 1024 * 1024 || block[1] > indexOffset) throw new InvalidDataException("Invalid compression block.");
+                        stream.Position = block[0]; byte[] compressed = ReadExact(br, (int)size);
+                        if ((compressed[0] & 15) != 8 || (compressed[0] * 256 + compressed[1]) % 31 != 0 || (compressed[1] & 32) != 0)
+                            throw new InvalidDataException("Unsupported zlib header.");
+                        using (var input = new MemoryStream(compressed, 2, compressed.Length - 6, false))
+                        using (var deflate = new DeflateStream(input, CompressionMode.Decompress)) {
+                            byte[] buffer = new byte[8192]; int n; long initial = output.Length;
+                            while ((n = deflate.Read(buffer, 0, buffer.Length)) != 0) {
+                                if (output.Length + n > e.OriginalSize) throw new InvalidDataException("Decompressed data exceeds declared size.");
+                                output.Write(buffer, 0, n);
+                            }
+                            byte[] decoded = output.ToArray(); uint adler = Core.Adler32(decoded, (int)initial, decoded.Length - (int)initial);
+                            int t = compressed.Length - 4;
+                            uint expected = ((uint)compressed[t] << 24) | ((uint)compressed[t + 1] << 16) | ((uint)compressed[t + 2] << 8) | compressed[t + 3];
+                            if (adler != expected) throw new InvalidDataException("Decompressed resource checksum mismatch.");
+                        }
+                    }
+                    if (output.Length != e.OriginalSize) throw new InvalidDataException("Decompressed resource length mismatch.");
+                    return output.ToArray();
+                }
+            }
+        }
+        public void Dispose() { stream.Dispose(); }
+    }
+
+    internal static class Core {
+        public static string Hex(byte[] bytes) { return BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant(); }
+        public static string Hash(byte[] bytes) {
+            using (var h = SHA1.Create()) return Hex(h.ComputeHash(bytes));
+        }
+        public static uint Adler32(byte[] data, int offset, int count) {
+            uint a = 1, b = 0;
+            for (int i = offset; i < offset + count; i++) { a = (a + data[i]) % 65521; b = (b + a) % 65521; }
+            return (b << 16) | a;
+        }
+    }
+}
+'@
+}
+
 function New-ScarletStereoResources([string]$GamePak,$Recipe=(Get-ScarletStereoRecipe)) {
-    $source=[IO.BinaryReader]::new([IO.File]::OpenRead($GamePak))
+    Import-ScarletPakReader
+    $source=[ScarletDawnIndexedAudio.PakReader]::new($GamePak)
     try {
-        if ($source.BaseStream.Length -ne $Recipe.PakSize) { throw 'Unsupported Export PAK size.' }
         $exports=[ordered]@{}
         foreach ($entry in $Recipe.Exports) {
-            $chunks=@($entry.chunks | ForEach-Object { $_[0]; $_[1] })
-            $exports[$entry.path]=Read-ScarletPakExport $source $chunks $entry.length $entry.sha256
+            $data=$source.Extract($entry.path)
+            if ($data.Length -ne $entry.length) { throw "Unexpected size for the arcade sound export: $($entry.path)" }
+            Assert-ScarletAudioBytes $data $entry.sha256 "Arcade sound export '$($entry.path)'"
+            $exports[$entry.path]=$data
         }
     } finally { $source.Dispose() }
     $uexpName=$Recipe.Exports[2].path

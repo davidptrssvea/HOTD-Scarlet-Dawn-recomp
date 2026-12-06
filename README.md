@@ -96,7 +96,7 @@ Update the launcher, keep **Apply stereo sound fix** enabled, and start the game
 
 ### Stereo fix troubleshooting
 
-If the launcher reports **“Unexpected size for the arcade sound export”**, a sound resource inside `Hodzero-WindowsNoEditor.pak` unpacked to a different size than the stereo fix expects. This can happen with a different dump revision or a modified PAK.
+Update to v1.0.14 or later first. The stereo fix now locates its source files by name inside `Hodzero-WindowsNoEditor.pak` and verifies their contents. An **“Unexpected size for the arcade sound export”** or **SHA-256 verification** error identifies a resource that differs from the supported contents.
 
 1. On v1.0.13 or later, choose **Yes** when the launcher offers to start with original audio. This applies to the current session. Turn off **Apply stereo sound fix** in Settings if you want to use original audio by default. Stereo errors that can fall back to original audio are logged to `Local\Logs\ScarletAudio-*.log`.
 2. To retry the fix, extract the [latest Windows Local Builder](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases/latest). Open PowerShell in the extracted builder folder and run the command below. Replace `-DumpPath` with the path to your original, unmodified **Scarlet Dawn (2018) Export** dump or its `WindowsNoEditor` folder. Use your existing installation for `-InstallDir` to keep your settings and saves.
@@ -105,9 +105,9 @@ If the launcher reports **“Unexpected size for the arcade sound export”**, a
    .\Setup.cmd -DumpPath "D:\Dumps\Scarlet Dawn\WindowsNoEditor" -InstallDir "D:\Games\ScarletDawn-PC"
    ```
 
-3. If setup completes, turn **Apply stereo sound fix** back on, save, and launch the game.
+3. If you have the older standalone `Hodzero-StereoFix_P.pak`, move it out of the installation's `Game/Hodzero/Content/Paks` folder. Then turn **Apply stereo sound fix** back on, save, and launch the game.
 
-If the error persists, share your launcher version, the full error, the original audio symptom, and the size in bytes of `Hodzero\Content\Paks\Hodzero-WindowsNoEditor.pak` from the original dump. The supported PAK is **7,847,593,660 bytes**. The fix also verifies the extracted sound resources, so a matching PAK size alone does not confirm compatibility.
+If the error persists, share your launcher version, the full error, the original audio symptom, and the size or SHA-256 of `Hodzero\Content\Paks\Hodzero-WindowsNoEditor.pak` from the original dump. The reference archive is **7,847,593,660 bytes**. Compatibility depends on the verified contents of the required resources.
 
 ## Spelstyrning
 

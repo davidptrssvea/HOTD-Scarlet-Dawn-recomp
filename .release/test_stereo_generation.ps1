@@ -21,7 +21,7 @@ if ($GamePak) {
     $sourceHash=$null
     $sourceStamp=(Get-Item -LiteralPath $GamePak).LastWriteTimeUtc.Ticks
 } else {
-    # Small synthetic zlib exports; no game assets are used in CI.
+    # Small synthetic PAK with verified audio exports; no game assets are used in CI.
     $ini="OutputsLogAtom=False`r`nSoundRendererType=5`r`n+AsrRackConfig=(SoundRendererType=9)`r`nHardware2=synthetic device`r`nHardware3=synthetic device`r`nWASAPI_BitsPerSample=0`r`nWASAPI_SamplingRate=0`r`nWASAPI_NumChannels=0`r`n"
     $fixed="OutputsLogAtom=True`r`nSoundRendererType=1`r`n+AsrRackConfig=(SoundRendererType=1)`r`nHardware2=`r`nHardware3=`r`nWASAPI_BitsPerSample=16`r`nWASAPI_SamplingRate=48000`r`nWASAPI_NumChannels=2`r`n"
     $stereo=[byte[]](10,20,30,40,50,60,70,80)
@@ -30,25 +30,57 @@ if ($GamePak) {
     $modified=[byte[]]$uexp.Clone();$modified[7]=88
     $paths=@('Hodzero/Config/DefaultEngine.ini','Hodzero/Content/HodZero_v1/ADX/NewProject.uasset','Hodzero/Content/HodZero_v1/ADX/NewProject.uexp')
     $data=@([Text.Encoding]::UTF8.GetBytes($ini),[Text.Encoding]::UTF8.GetBytes('synthetic asset'),$uexp)
-    $writer=[IO.BinaryWriter]::new([IO.MemoryStream]::new())
+    $inputExports=[ordered]@{}
     $exports=@()
     foreach($i in 0..2){
-        $stream=[IO.MemoryStream]::new()
-        $deflate=[IO.Compression.DeflateStream]::new($stream,[IO.Compression.CompressionMode]::Compress,$true)
-        $deflate.Write($data[$i],0,$data[$i].Length);$deflate.Dispose()
-        [byte[]]$compressed=[byte[]](0x78,0x9c)+$stream.ToArray()+[byte[]](0,0,0,0)
-        $exports+=@{path=$paths[$i];length=$data[$i].Length;chunks=@(,@($writer.BaseStream.Position,$compressed.Length));sha256=(Hash $data[$i])}
-        $writer.Write($compressed);$stream.Dispose()
+        $inputExports[$paths[$i]]=$data[$i]
+        $exports+=@{path=$paths[$i];length=$data[$i].Length;sha256=(Hash $data[$i])}
     }
-    $bytes=$writer.BaseStream.ToArray();$writer.Dispose()
-    $GamePak=Join-Path $base 'synthetic-main.pak';Put $GamePak $bytes
+    $GamePak=Join-Path $base 'synthetic-main.pak';Put $GamePak (New-ScarletAudioPak $inputExports)
     $wanted=[ordered]@{};$wanted[$paths[0]]=[Text.Encoding]::UTF8.GetBytes($fixed);$wanted[$paths[1]]=$data[1];$wanted[$paths[2]]=$modified
     $expected=@{'NewProject.original.acf'=$original;'NewProject.stereo.acf'=$stereo;$ScarletStereoName=(New-ScarletAudioPak $wanted)}
-    $recipe=[pscustomobject]@{PakSize=$bytes.Length;Exports=$exports;AcfOffset=4;AcfLength=$stereo.Length;StereoAcfSHA256=(Hash $stereo);OriginalAcfSHA256=(Hash $original);OriginalAcfEdits=@(,@(2,99));EmbeddedEdits=@(,@(7,88));EmbeddedSHA256=(Hash $modified);IniSHA256=(Hash $wanted[$paths[0]]);OutputSHA256=(Hash $expected[$ScarletStereoName])}
+    $recipe=[pscustomobject]@{Exports=$exports;AcfOffset=4;AcfLength=$stereo.Length;StereoAcfSHA256=(Hash $stereo);OriginalAcfSHA256=(Hash $original);OriginalAcfEdits=@(,@(2,99));EmbeddedEdits=@(,@(7,88));EmbeddedSHA256=(Hash $modified);IniSHA256=(Hash $wanted[$paths[0]]);OutputSHA256=(Hash $expected[$ScarletStereoName])}
     $ScarletStereoHash=$recipe.OutputSHA256;$ScarletStereoAcf=$recipe.StereoAcfSHA256;$ScarletOriginalAcf=$recipe.OriginalAcfSHA256
     $sourceHash=Get-ScarletSHA256 $GamePak
 }
 $script:ScarletStereoRecipe=$recipe
+
+# Repack in a different order with changed offsets and unrelated contents.
+Import-ScarletPakReader
+$source=[ScarletDawnIndexedAudio.PakReader]::new($GamePak)
+$reordered=[ordered]@{'Hodzero/Extra.txt'=[byte[]](1,2,3,4,5)}
+try {
+    for ($i=$recipe.Exports.Count-1; $i -ge 0; $i--) {
+        $name=$recipe.Exports[$i].path
+        $reordered[$name]=$source.Extract($name)
+    }
+} finally { $source.Dispose() }
+$repackPath=Join-Path $base 'reordered.pak'
+Put $repackPath (New-ScarletAudioPak $reordered)
+Assert ((Get-Item -LiteralPath $repackPath).Length -ne (Get-Item -LiteralPath $GamePak).Length) 'Repack did not change archive size'
+$repacked=New-ScarletStereoResources $repackPath
+foreach ($key in $expected.Keys) {
+    Assert ((Hash $repacked[$key]) -eq (Hash $expected[$key])) ('Repack changed generated ' + $key)
+}
+
+# A correct index and PAK checksum cannot make altered source audio acceptable.
+$exportPath=$recipe.Exports[2].path
+$reordered[$exportPath][0]=$reordered[$exportPath][0] -bxor 1
+$wrongExport=Join-Path $base 'changed-export.pak'
+Put $wrongExport (New-ScarletAudioPak $reordered)
+$reordered.Remove($exportPath)
+$missingExport=Join-Path $base 'missing-export.pak'
+Put $missingExport (New-ScarletAudioPak $reordered)
+[byte[]]$badIndexBytes=[IO.File]::ReadAllBytes($repackPath)
+$badIndexBytes[$badIndexBytes.Length-1]=$badIndexBytes[$badIndexBytes.Length-1] -bxor 1
+$badIndex=Join-Path $base 'bad-index.pak'
+Put $badIndex $badIndexBytes
+foreach ($case in @(@($wrongExport,'*SHA-256*'),@($missingExport,'*Required game resource is missing*'),@($badIndex,'*PAK index checksum does not match*'))) {
+    $failure=$null
+    try { [void](New-ScarletStereoResources $case[0]) } catch { $failure=$_.Exception.Message }
+    Assert ($failure -like $case[1]) ('Incorrect input accepted or wrong diagnostic: ' + $case[0] + ' ' + $failure)
+}
+
 function LinkGame([string]$name){
     $r=Join-Path $base $name
     Put (Join-Path $r $acf) $original
@@ -94,9 +126,7 @@ Assert ($failed -and [IO.File]::ReadAllText((Join-Path $r $patch)) -eq 'unrecogn
 $r=Join-Path $base 'corrupt-source';Put (Join-Path $r $acf) $original
 $corrupt=Join-Path $r $main
 Text $corrupt 'invalid compressed source'
-$badRecipe=$recipe | ConvertTo-Json -Depth 10 | ConvertFrom-Json
-$badRecipe.PakSize=(Get-Item -LiteralPath $corrupt).Length
-$failed=$false;try{[void](New-ScarletStereoResources $corrupt $badRecipe)}catch{$failed=$true}
+$failed=$false;try{[void](New-ScarletStereoResources $corrupt)}catch{$failed=$true}
 Assert $failed 'Invalid compressed resource accepted'
 Sync-ScarletStereo $r $false
 $failed=$false;try{Sync-ScarletStereo $r $true}catch{$failed=$true}
