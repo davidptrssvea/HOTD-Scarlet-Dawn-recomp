@@ -67,6 +67,14 @@ If the game closes immediately or returns to Attract-Mode before starting, open 
 
 When reporting the problem, include your Scarlet Dawn builder version, any error text and the exit code. If a new `Hodzero-*.log` appeared in `Local\Logs` inside your installation folder, include the last few lines from it.
 
+## RecompLauncher on Windows
+
+The Windows Local Builder ZIP includes a RecompLauncher manifest. In RecompLauncher, use **Easy Setup** and select your own extracted Scarlet Dawn Export dump. Select the folder containing `Hodzero` or its extracted dump parent. Setup validates the game and prepares a local copy. The ZIP contains only the launcher and its compatibility code.
+
+Use **Play** in RecompLauncher to start the game. Its **Game Settings** tab controls resolution, display mode, render scale, graphics quality, V-Sync, stereo audio, input mode and off-screen reload. The game's pause menu still offers the advanced settings. RecompLauncher manages updates and backs up `Settings.json` and any files the game creates under `recompdata/Local/Profile/Saved/SaveGames`. Keep the `recompdata` folder when moving a managed installation.
+
+To test a local ZIP, extract it, enable Developer tools in RecompLauncher, and use **Add a build** to select the extracted folder containing `recomplauncher.json` and `Play Scarlet Dawn.exe`.
+
 ## Grafik
 
 - **Performance** använder utmatning i 1280 × 720, 75 % renderingsskala och låg grafikkvalitet. Spelets logg visar en intern 3D-upplösning på 960 × 540 och en texturpool på 512 MB.

@@ -840,7 +840,15 @@ function Get-ScarletPatchedExecutable([string]$Root, [string]$Original, [string]
     $target
 }
 
-function New-ScarletStartInfo([string]$Root, $Settings) {
+function Get-ScarletRecompLauncherRoot {
+    if ($env:RECOMPLAUNCHER -ne '1' -or
+        ![IO.Path]::IsPathRooted($env:RECOMPLAUNCHER_DATA)) {
+        throw 'Open this build through RecompLauncher to use its game data folder.'
+    }
+    [IO.Path]::GetFullPath($env:RECOMPLAUNCHER_DATA)
+}
+
+function New-ScarletStartInfo([string]$Root, $Settings, [string]$ProgramRoot=$Root) {
     Assert-ScarletSettings $Settings
     $game = Join-Path $Root 'Game'
     $exe = Join-Path $game 'Hodzero/Binaries/Win64/Hodzero-Win64-Shipping.exe'
@@ -932,9 +940,10 @@ function New-ScarletStartInfo([string]$Root, $Settings) {
     $log = Join-Path $logs "Hodzero-$stamp.log"
     $window = if ($Settings.Display -eq 'Windowed') { '-windowed' } else { '-fullscreen' }
     $info = [Diagnostics.ProcessStartInfo]::new()
-    $aim = Get-ScarletPatchedExecutable $Root $exe 'Aim'
-    $info.FileName=Get-ScarletPatchedExecutable $Root $aim 'Lightgun'
+    $aim = Get-ScarletPatchedExecutable $ProgramRoot $exe 'Aim'
+    $info.FileName=Get-ScarletPatchedExecutable $ProgramRoot $aim 'Lightgun'
     $info.EnvironmentVariables['SCARLET_SETTINGS_ROOT'] = $Root
+    $info.EnvironmentVariables['SCARLET_PROGRAM_ROOT'] = $ProgramRoot
     $info.EnvironmentVariables['SCARLET_CREDIT_MODE'] = switch ($Settings.CreditMode) {
         'Manual' { 'Manual' }
         'Budget' { 'Budget' }

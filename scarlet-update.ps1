@@ -216,6 +216,7 @@ function Receive-HotdUpdateArchive([string]$Url,[string]$Zip,[Diagnostics.Proces
 }
 
 function Invoke-HotdUpdateWorker([string]$Request) {
+    if ($env:RECOMPLAUNCHER -eq '1') { throw 'RecompLauncher manages updates for this installation.' }
     $ErrorActionPreference='Stop'
     $job=[IO.File]::ReadAllText($Request) | ConvertFrom-Json
     $work=[IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($Request))
@@ -372,6 +373,7 @@ function Show-HotdUpdateProgress($Window,[Diagnostics.Process]$Process,[string]$
 }
 
 function Add-HotdUpdater($Window, $MainPage, [string]$App) {
+    if ($env:RECOMPLAUNCHER -eq '1') { return }
     $game = Get-HotdUpdateGame
     $versionFile = Join-Path $App 'scarlet-version.txt'
     $tag = try {

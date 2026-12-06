@@ -26,7 +26,7 @@ if manifest_path.exists() and b"\r\n" in manifest_path.read_bytes():
 manifest_path.write_bytes(manifest_json.encode("utf-8"))
 output = root / "dist" / f"{name}-{tag}.zip"
 output.parent.mkdir(exist_ok=True)
-paths = sorted((*program, "Setup.cmd", "setup.ps1", manifest_path.name))
+paths = sorted((*program, "Setup.cmd", "setup.ps1", "recomplauncher.json", manifest_path.name))
 with ZipFile(output, "w") as archive:
     for path in paths:
         info = ZipInfo(f"{name}/{path}", (2026, 11, 17, 0, 0, 0))

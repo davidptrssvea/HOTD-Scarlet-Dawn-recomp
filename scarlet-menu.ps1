@@ -1,17 +1,18 @@
 ﻿[CmdletBinding()]
-param([switch]$ValidateOnly, [switch]$PrepareOnly,
+param([switch]$ValidateOnly, [switch]$PrepareOnly, [switch]$RecompLauncher,
       [ValidateSet('Menu','Settings','Play','PauseSettings')][string]$StartMode='Menu',
       [int]$PauseSession)
 # HOTD Game Library
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'scarlet-settings.ps1')
-$root = $PSScriptRoot
 $fromPause = $StartMode -eq 'PauseSettings'
+$managed = $RecompLauncher -or ($fromPause -and $env:RECOMPLAUNCHER -eq '1' -and $env:RECOMPLAUNCHER_DATA)
+$root = if ($managed) { Get-ScarletRecompLauncherRoot } else { $PSScriptRoot }
 if ($fromPause -and $PauseSession -le 0) { throw 'A valid pause session is required.' }
 
 # The builder ships the same launcher as the installed copy.
-if ([IO.File]::Exists((Join-Path $root 'Setup.cmd')) -and
+if (!$managed -and [IO.File]::Exists((Join-Path $root 'Setup.cmd')) -and
     [IO.File]::Exists((Join-Path $root 'package-manifest.json')) -and
     !(Test-HotdLibraryData $root Scarlet)) {
     $installedRoot = Join-Path $root 'ScarletDawn-PC'
@@ -25,7 +26,7 @@ if ([IO.File]::Exists((Join-Path $root 'Setup.cmd')) -and
 if ($ValidateOnly -or $PrepareOnly) {
     $current = Get-ScarletSettings $root
     if ($PrepareOnly) {
-        $launch = New-ScarletStartInfo $root $current
+        $launch = New-ScarletStartInfo $root $current $PSScriptRoot
         [pscustomobject]@{
             FileName=$launch.Process.FileName
             Arguments=$launch.Process.Arguments
@@ -38,6 +39,18 @@ if ($ValidateOnly -or $PrepareOnly) {
         $current | ConvertTo-Json
     }
     return
+}
+if ($RecompLauncher) {
+    $lock = [IO.File]::Open((Join-Path $root 'Local/Run.lock'),'OpenOrCreate','ReadWrite','None')
+    try {
+        $launch = New-ScarletStartInfo $root (Get-ScarletSettings $root) $PSScriptRoot
+        if ($launch.AudioWarning) { Write-Warning "$($launch.AudioWarning) Details: $($launch.AudioLog)" }
+        $child = [Diagnostics.Process]::Start($launch.Process)
+        try {
+            $child.WaitForExit()
+            exit $child.ExitCode
+        } finally { $child.Dispose() }
+    } finally { $lock.Dispose() }
 }
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
@@ -86,7 +99,7 @@ function Get-ScarletRawDevices {
 }
 [void][IO.Directory]::CreateDirectory((Join-Path $root 'Local'))
 
-[xml]$xaml = [IO.File]::ReadAllText((Join-Path $root 'scarlet-menu.xaml'))
+[xml]$xaml = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'scarlet-menu.xaml'))
 $window = [Windows.Markup.XamlReader]::Load([Xml.XmlNodeReader]::new($xaml))
 $controls = @{}
 foreach ($node in $xaml.SelectNodes('//*[@Name]')) {
@@ -394,8 +407,8 @@ $window.Add_PreviewKeyDown({
     else { & $showPage 'Main' }
     $eventArgs.Handled=$true
 })
-. (Join-Path $root 'scarlet-update.ps1')
-if (!$fromPause) {
+if (!$fromPause -and !$managed) {
+    . (Join-Path $PSScriptRoot 'scarlet-update.ps1')
     $controls.GameLibrary=Add-Hotd4GameSwitcher $window $controls.MainPage $root Scarlet $controls.Play $controls.Options
     Add-HotdUpdater $window $controls.MainPage $root
 }

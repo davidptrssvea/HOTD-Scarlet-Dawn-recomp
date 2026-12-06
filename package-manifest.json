@@ -4,15 +4,15 @@
   "files": [
     {
       "path": "Launcher.cs",
-      "sha256": "18c4d81283906e33cc65e9d019bb01f4ac3ad11b40adc3be57805f3a2b5d0f8a"
+      "sha256": "e742a9b7bd4e1f6cd8d41742b6ef57e9ee44bbadeda05fe057d8c0ac182c207c"
     },
     {
       "path": "Play Scarlet Dawn.exe",
-      "sha256": "5fbf0c91236460bd9a2a586da9dac20bd7e4edb06e6ef96c78c5a842fa9f34c1"
+      "sha256": "a5a7cbac14903f46cb3e8efd96a0260918fda788f9dd2c039707a8e389bec83a"
     },
     {
       "path": "README.md",
-      "sha256": "20ec5e47cb766b3c86f8a13ae9df7ca39c2570842e86f2f7f7a445afd5374f38"
+      "sha256": "9b03d4dec31f6fbb5a90bdf9d6c109e84288040cbef88624541d7ab5b721a644"
     },
     {
       "path": "RELEASE-NOTES.md",
@@ -20,7 +20,7 @@
     },
     {
       "path": "ScarletLightgun.dll",
-      "sha256": "663b209ec8939a351679bb94f876305a2d08708a3cc1aba83645179c681aba1d"
+      "sha256": "4cd8958a7c086735ab2fd8d35adf0e9b80440d8548b08decfcc2ae34680cad7d"
     },
     {
       "path": "build-scarlet-lightgun-patch.py",
@@ -36,15 +36,15 @@
     },
     {
       "path": "scarlet-lightgun-patch.json",
-      "sha256": "2d4004ae87bb4cf055bda128252ea0f0af69c8775f93d5aafecb827e66226e0b"
+      "sha256": "8ef36581547a8d5b463127a1dc79f98dea39b01aa7e3fcbff45d03d23a606e4c"
     },
     {
       "path": "scarlet-lightgun.c",
-      "sha256": "3aabe2d40f3089d1ceb145f3bc47547fdf03274ea6af91029cdaa63af555cdff"
+      "sha256": "a0a0769a0cba5e8478d276f3e1b4d8bd2f45b2f9640253f2d8baea4dc0069b53"
     },
     {
       "path": "scarlet-menu.ps1",
-      "sha256": "b3607dbafabf7c7a4d28a86705dae45e2a19c224f503f93f439744ce9de1e315"
+      "sha256": "fc5cae50695f35046ce0faa42da3cda63559360d4aea5d5a805e6a1cccfd3b1c"
     },
     {
       "path": "scarlet-menu.xaml",
@@ -56,11 +56,11 @@
     },
     {
       "path": "scarlet-settings.ps1",
-      "sha256": "2d5a4761360f2f83540ba91aa9033ebb89ff2258655b3efc6900861711ce3817"
+      "sha256": "5869383fdb9771b8237c39ed89827f275eb4e01d3291bcba48b6d5f9849fe5da"
     },
     {
       "path": "scarlet-update.ps1",
-      "sha256": "d4f0d42b87b91b23801ea2c41134575f15eec70b11046fe8572304eddfad77a8"
+      "sha256": "35093ff280da8195099971f4454fa8aa27188a7b73bd984e53c535c2bbd6f3ea"
     },
     {
       "path": "scarlet-version.txt",

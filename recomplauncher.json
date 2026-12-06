@@ -1,0 +1,137 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "davidptrssvea/HOTD-Scarlet-Dawn-recomp",
+  "name": "House of the Dead: Scarlet Dawn",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your extracted Scarlet Dawn Export arcade dump",
+      "help": "Choose the WindowsNoEditor folder containing Hodzero, or the parent folder of your extracted dump.",
+      "formats": [{ "type": "folder" }]
+    }
+  ],
+  "prepare": {
+    "program": ["Play Scarlet Dawn.exe"],
+    "args": ["--recomplauncher-prepare"],
+    "env": { "SCARLET_PREPARE_DUMP": "{input:game}" },
+    "label": "Copy and prepare your Scarlet Dawn dump",
+    "done": [
+      "{data}/Local/recomplauncher-build.txt",
+      "{data}/Game/Hodzero/Binaries/Win64/Hodzero-Win64-Shipping.exe",
+      "{data}/Game/Hodzero/Binaries/Win64/Hodzero-Win64-Shipping-ScarletLightgun.exe",
+      "{data}/Game/Hodzero/Binaries/Win64/ScarletLightgun.dll",
+      "{data}/Game/Hodzero/Content/Paks/Hodzero-WindowsNoEditor.pak"
+    ],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": ["Play Scarlet Dawn.exe"],
+    "args": ["--recomplauncher-play"]
+  },
+  "config": [
+    { "id": "main", "format": "json", "file": [{ "path": "{data}/Local/Settings.json" }] }
+  ],
+  "settings": [
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "group": "Display",
+      "defaults": { "Resolution": "\"1280x720\"" },
+      "choices": [
+        { "label": "960 × 540", "set": { "Resolution": "\"960x540\"" } },
+        { "label": "1280 × 720", "set": { "Resolution": "\"1280x720\"" } },
+        { "label": "1600 × 900", "set": { "Resolution": "\"1600x900\"" } },
+        { "label": "1920 × 1080", "set": { "Resolution": "\"1920x1080\"" } },
+        { "label": "2560 × 1440", "set": { "Resolution": "\"2560x1440\"" } },
+        { "label": "3840 × 2160", "set": { "Resolution": "\"3840x2160\"" } }
+      ]
+    },
+    {
+      "id": "display",
+      "label": "Display mode",
+      "group": "Display",
+      "defaults": { "Display": "\"Windowed\"" },
+      "choices": [
+        { "label": "Windowed", "set": { "Display": "\"Windowed\"" } },
+        { "label": "Borderless", "set": { "Display": "\"Borderless\"" } }
+      ]
+    },
+    {
+      "id": "scale",
+      "label": "Render scale",
+      "group": "Display",
+      "defaults": { "Scale": "75" },
+      "choices": [
+        { "label": "50%", "set": { "Scale": "50" } },
+        { "label": "67%", "set": { "Scale": "67" } },
+        { "label": "75%", "set": { "Scale": "75" } },
+        { "label": "85%", "set": { "Scale": "85" } },
+        { "label": "100%", "set": { "Scale": "100" } }
+      ]
+    },
+    {
+      "id": "quality",
+      "label": "Graphics quality",
+      "group": "Display",
+      "defaults": { "Quality": "0" },
+      "choices": [
+        { "label": "Low", "set": { "Quality": "0" } },
+        { "label": "Medium", "set": { "Quality": "1" } },
+        { "label": "High", "set": { "Quality": "2" } },
+        { "label": "Epic", "set": { "Quality": "3" } }
+      ]
+    },
+    {
+      "id": "vsync",
+      "label": "V-Sync",
+      "group": "Display",
+      "defaults": { "VSync": "false" },
+      "choices": [
+        { "label": "Off", "set": { "VSync": "false" } },
+        { "label": "On", "set": { "VSync": "true" } }
+      ]
+    },
+    {
+      "id": "stereo",
+      "label": "Stereo sound fix",
+      "group": "Audio",
+      "choices": [
+        { "label": "Original audio", "set": { "StereoFix": "false" } },
+        { "label": "Stereo fix", "set": { "StereoFix": "true" } }
+      ]
+    },
+    {
+      "id": "input",
+      "label": "Input mode",
+      "group": "Controls",
+      "defaults": { "InputMode": "\"Mouse\"" },
+      "choices": [
+        { "label": "Mouse", "set": { "InputMode": "\"Mouse\"" } },
+        { "label": "Gamepad (XInput)", "set": { "InputMode": "\"Gamepad\"" } },
+        { "label": "Sinden (Windows mouse)", "set": { "InputMode": "\"Sinden\"" } },
+        { "label": "Lightgun (Raw Input)", "set": { "InputMode": "\"RawInput\"" } }
+      ]
+    },
+    {
+      "id": "reload",
+      "label": "Off-screen reload",
+      "help": "Used in Sinden and Raw Input lightgun modes.",
+      "group": "Controls",
+      "defaults": { "OffscreenReload": "true" },
+      "choices": [
+        { "label": "Off", "set": { "OffscreenReload": "false" } },
+        { "label": "On", "set": { "OffscreenReload": "true" } }
+      ]
+    }
+  ],
+  "saves": [
+    "{data}/Local/Profile/Saved/SaveGames",
+    "{data}/Local/Settings.json"
+  ],
+  "folders": {
+    "game": [{ "path": "{data}/Game" }],
+    "logs": [{ "path": "{data}/Local/Logs" }]
+  }
+}

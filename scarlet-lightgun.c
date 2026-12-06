@@ -711,16 +711,17 @@ static unsigned pauseInput(void)
 
 static void openPauseSettings(HWND window)
 {
-    wchar_t root[2048], powerShell[512], command[3072];
+    wchar_t root[2048], program[2048], powerShell[512], command[3072];
     const DWORD rootLength = GetEnvironmentVariableW(L"SCARLET_SETTINGS_ROOT",root,ARRAYSIZE(root));
+    const DWORD programLength = GetEnvironmentVariableW(L"SCARLET_PROGRAM_ROOT",program,ARRAYSIZE(program));
     const UINT systemLength = GetSystemDirectoryW(powerShell,ARRAYSIZE(powerShell)-64);
-    if (!rootLength || rootLength >= ARRAYSIZE(root) ||
+    if (!rootLength || rootLength >= ARRAYSIZE(root) || programLength >= ARRAYSIZE(program) ||
         !systemLength || systemLength >= ARRAYSIZE(powerShell)-64) return;
     wcscat(powerShell,L"\\WindowsPowerShell\\v1.0\\powershell.exe");
     const unsigned long session = (unsigned long)GetCurrentProcessId();
     if (swprintf(pauseResult,ARRAYSIZE(pauseResult),L"%ls\\Local\\.pause-controls-%lu.ini",root,session) < 0 ||
         swprintf(command,ARRAYSIZE(command),L"\"%ls\" -NoProfile -ExecutionPolicy Bypass -STA -File \"%ls\\scarlet-menu.ps1\" -StartMode PauseSettings -PauseSession %lu",
-                 powerShell,root,session) < 0) return;
+                 powerShell,programLength ? program : root,session) < 0) return;
     DeleteFileW(pauseResult);
     STARTUPINFOW start={.cb=sizeof start};
     PROCESS_INFORMATION process;
