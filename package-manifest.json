@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "v1.0.14",
+  "version": "v1.0.15",
   "files": [
     {
       "path": "Launcher.cs",
@@ -12,11 +12,11 @@
     },
     {
       "path": "README.md",
-      "sha256": "9b03d4dec31f6fbb5a90bdf9d6c109e84288040cbef88624541d7ab5b721a644"
+      "sha256": "a00b780f2c8eaa2cb045895b863d97e4ca477e82a661240ff1f45ffa8935de4d"
     },
     {
       "path": "RELEASE-NOTES.md",
-      "sha256": "87bf5bd12d2941cff9032db66f98efe19164fd76ad8031779e569e34715f6876"
+      "sha256": "37e2dfeb10351dff710a4adda6b0ef1de8f5c00507df222c4278f3eb40642eb1"
     },
     {
       "path": "ScarletLightgun.dll",
@@ -64,7 +64,7 @@
     },
     {
       "path": "scarlet-version.txt",
-      "sha256": "020eb9ddec2e33289f895ff049728fd10c6c9d32bce0467e543717ca72aafa70"
+      "sha256": "31b7e349393acd12886f30446297aa2b543e1a61cbfae1c26a367c8df927ad02"
     }
   ]
 }

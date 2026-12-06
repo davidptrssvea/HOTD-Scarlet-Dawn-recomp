@@ -73,7 +73,7 @@ The Windows Local Builder ZIP includes a RecompLauncher manifest. In RecompLaunc
 
 Use **Play** in RecompLauncher to start the game. Its **Game Settings** tab controls resolution, display mode, render scale, graphics quality, V-Sync, stereo audio, input mode and off-screen reload. The game's pause menu still offers the advanced settings. RecompLauncher manages updates and backs up `Settings.json` and any files the game creates under `recompdata/Local/Profile/Saved/SaveGames`. Keep the `recompdata` folder when moving a managed installation.
 
-To test a local ZIP, extract it, enable Developer tools in RecompLauncher, and use **Add a build** to select the extracted folder containing `recomplauncher.json` and `Play Scarlet Dawn.exe`.
+To add the game from a release ZIP, extract it, open **Settings → Developers** in RecompLauncher and enable **Developer tools**. Choose **Add a build** and select the extracted folder containing `recomplauncher.json` and `Play Scarlet Dawn.exe`.
 
 ## Grafik
 
