@@ -1,14 +1,10 @@
-# Scarlet Dawn PC v1.0.15
+# Scarlet Dawn PC v1.0.16
 
-This Windows release adds RecompLauncher support. Easy Setup validates your extracted Scarlet Dawn Export arcade dump and prepares a local copy. The ZIP contains no game files.
+- Fixed stereo patch generation for Scarlet Dawn Export dumps whose `NewProject.uexp` contains the original audio routing. The recipe verifies both supported exports and generates the same stereo patch from either one.
+- Existing installations keep their settings and saves. The stereo fix uses the game files in your local installation.
 
-## Install from RecompLauncher
+## Update
 
-1. Download and extract `ScarletDawn-Local-Builder-v1.0.15.zip`.
-2. In RecompLauncher, open **Settings → Developers**, enable **Developer tools**, then use **Add a build**. Select the extracted `ScarletDawn-Local-Builder` folder.
-3. Press **Play**, choose your extracted Export dump in **Easy Setup**, then select **Set Up**. You can select `WindowsNoEditor` or the root of your extracted dump.
-4. Use **Game Settings** for resolution, display mode, render scale, graphics quality, V-Sync, stereo audio, input and off-screen reload. RecompLauncher creates a local backup of your settings and save files after a play session. You can see the backups under **Saves**.
+In the standalone launcher, open **Updates** and choose **Download and install**. If the stereo fix is off, enable it in Settings and start the game. If you use RecompLauncher, update the build there and keep your existing `recompdata` folder.
 
-## Standalone installation
-
-To update an existing standalone installation, use **Updates → Download and install**. You can also extract the new ZIP, run **Setup.cmd**, and select your existing installation folder. To install from scratch with **Setup.cmd**, select your own extracted Export dump.
+For a manual update, extract `ScarletDawn-Local-Builder-v1.0.16.zip`, run `Setup.cmd`, and select your existing installation. For a fresh install, select your extracted Scarlet Dawn Export dump.

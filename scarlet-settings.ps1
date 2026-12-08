@@ -287,20 +287,24 @@ function Get-ScarletStereoRecipe {
     {
       "path": "Hodzero/Content/HodZero_v1/ADX/NewProject.uexp",
       "length": 32612,
-      "sha256": "34D279A0AAD1FE6D208D5E62625995727326C4D43850557DAE9BED9D84EC7EF2"
+      "sha256": [
+        "34D279A0AAD1FE6D208D5E62625995727326C4D43850557DAE9BED9D84EC7EF2",
+        "923FC2140127813BD7CEB2276BE3465E876F6FC9CC4D0E6DB4DCCED4FF5C0A88"
+      ]
     }
   ],
   "AcfOffset": 32,
   "AcfLength": 32576,
   "StereoAcfSHA256": "44B012215BCCB0B56C1F10C088C72CCCEBF379E011205C6F3395438CA14CF64E",
   "OriginalAcfSHA256": "67E5808A0B3742D2A351DD54FA4C0C673C54DF2E8D30BB0E6BA690FDE8AB1812",
-  "OriginalAcfEdits": [
-    [2438,128],[2453,62],[2454,204],[2455,204],[2456,205],[2469,62],[2470,204],[2471,204],
-    [2472,205],[2485,62],[2486,204],[2487,204],[2488,205],[2501,62],[2502,204],[2503,204],
-    [2504,205],[2517,63],[2518,128],[2565,62],[2614,128],[2615,0],[2616,0],[2645,62],
-    [2646,153],[2647,153],[2648,154],[2661,63],[2662,128],[22838,0],[22839,0],[22843,0],
-    [22847,1],[22868,62],[22869,153],[22870,153],[22871,154],[23168,62],[23169,153],[23170,153],
-    [23171,154]
+  "AcfRoutingEdits": [
+    [2438,128,160],[2453,62,0],[2454,204,0],[2455,204,0],[2456,205,0],[2469,62,0],
+    [2470,204,0],[2471,204,0],[2472,205,0],[2485,62,0],[2486,204,0],[2487,204,0],
+    [2488,205,0],[2501,62,0],[2502,204,0],[2503,204,0],[2504,205,0],[2517,63,0],
+    [2518,128,0],[2565,62,63],[2614,128,76],[2615,0,204],[2616,0,205],[2645,62,63],
+    [2646,153,128],[2647,153,0],[2648,154,0],[2661,63,0],[2662,128,0],[22838,0,63],
+    [22839,0,128],[22843,0,10],[22847,1,10],[22868,62,0],[22869,153,0],[22870,153,0],
+    [22871,154,0],[23168,62,0],[23169,153,0],[23170,153,0],[23171,154,0]
   ],
   "EmbeddedEdits": [
     [2438,51],[2439,51],[2440,51],[2470,128],[2485,62],[2486,25],[2487,153],[2488,154],
@@ -371,11 +375,11 @@ function Get-ScarletStereoRecipe {
     $script:ScarletStereoRecipe
 }
 
-function Assert-ScarletAudioBytes([byte[]]$Bytes,[string]$Expected,[string]$Resource='Local stereo resource') {
+function Assert-ScarletAudioBytes([byte[]]$Bytes,[string[]]$Expected,[string]$Resource='Local stereo resource') {
     $sha=[Security.Cryptography.SHA256]::Create()
     try { $actual=[BitConverter]::ToString($sha.ComputeHash($Bytes)).Replace('-','') }
     finally { $sha.Dispose() }
-    if ($actual -ne $Expected) { throw "$Resource failed SHA-256 verification." }
+    if ($actual -notin $Expected) { throw "$Resource failed SHA-256 verification." }
 }
 
 function New-ScarletAudioPak([System.Collections.IDictionary]$Exports) {
@@ -583,10 +587,15 @@ function New-ScarletStereoResources([string]$GamePak,$Recipe=(Get-ScarletStereoR
     $uexp=$exports[$uexpName]
     $stereo=[byte[]]::new($Recipe.AcfLength)
     [Array]::Copy($uexp,[int]$Recipe.AcfOffset,$stereo,0,$stereo.Length)
-    Assert-ScarletAudioBytes $stereo $Recipe.StereoAcfSHA256
     $original=[byte[]]$stereo.Clone()
-    foreach ($edit in $Recipe.OriginalAcfEdits) { $original[[int]$edit[0]]=[byte]$edit[1] }
+    # The two verified exports contain the same ACF with different routing bytes.
+    foreach ($edit in $Recipe.AcfRoutingEdits) {
+        $original[[int]$edit[0]]=[byte]$edit[1]
+        $stereo[[int]$edit[0]]=[byte]$edit[2]
+    }
+    Assert-ScarletAudioBytes $stereo $Recipe.StereoAcfSHA256
     Assert-ScarletAudioBytes $original $Recipe.OriginalAcfSHA256
+    [Array]::Copy($stereo,0,$uexp,[int]$Recipe.AcfOffset,$stereo.Length)
     foreach ($edit in $Recipe.EmbeddedEdits) { $uexp[[int]$edit[0]]=[byte]$edit[1] }
     Assert-ScarletAudioBytes $uexp $Recipe.EmbeddedSHA256
     $iniName=$Recipe.Exports[0].path

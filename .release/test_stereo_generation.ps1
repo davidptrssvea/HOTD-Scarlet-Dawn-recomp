@@ -36,10 +36,13 @@ if ($GamePak) {
         $inputExports[$paths[$i]]=$data[$i]
         $exports+=@{path=$paths[$i];length=$data[$i].Length;sha256=(Hash $data[$i])}
     }
+    $other=[byte[]]$uexp.Clone()
+    [Array]::Copy($original,0,$other,4,$original.Length)
+    $exports[2].sha256=@((Hash $uexp),(Hash $other))
     $GamePak=Join-Path $base 'synthetic-main.pak';Put $GamePak (New-ScarletAudioPak $inputExports)
     $wanted=[ordered]@{};$wanted[$paths[0]]=[Text.Encoding]::UTF8.GetBytes($fixed);$wanted[$paths[1]]=$data[1];$wanted[$paths[2]]=$modified
     $expected=@{'NewProject.original.acf'=$original;'NewProject.stereo.acf'=$stereo;$ScarletStereoName=(New-ScarletAudioPak $wanted)}
-    $recipe=[pscustomobject]@{Exports=$exports;AcfOffset=4;AcfLength=$stereo.Length;StereoAcfSHA256=(Hash $stereo);OriginalAcfSHA256=(Hash $original);OriginalAcfEdits=@(,@(2,99));EmbeddedEdits=@(,@(7,88));EmbeddedSHA256=(Hash $modified);IniSHA256=(Hash $wanted[$paths[0]]);OutputSHA256=(Hash $expected[$ScarletStereoName])}
+    $recipe=[pscustomobject]@{Exports=$exports;AcfOffset=4;AcfLength=$stereo.Length;StereoAcfSHA256=(Hash $stereo);OriginalAcfSHA256=(Hash $original);AcfRoutingEdits=@(,@(2,99,30));EmbeddedEdits=@(,@(7,88));EmbeddedSHA256=(Hash $modified);IniSHA256=(Hash $wanted[$paths[0]]);OutputSHA256=(Hash $expected[$ScarletStereoName])}
     $ScarletStereoHash=$recipe.OutputSHA256;$ScarletStereoAcf=$recipe.StereoAcfSHA256;$ScarletOriginalAcf=$recipe.OriginalAcfSHA256
     $sourceHash=Get-ScarletSHA256 $GamePak
 }
@@ -61,6 +64,21 @@ Assert ((Get-Item -LiteralPath $repackPath).Length -ne (Get-Item -LiteralPath $G
 $repacked=New-ScarletStereoResources $repackPath
 foreach ($key in $expected.Keys) {
     Assert ((Hash $repacked[$key]) -eq (Hash $expected[$key])) ('Repack changed generated ' + $key)
+}
+
+# Reproduce the alternate embedded routing in the reported Export resource.
+$exportPath=$recipe.Exports[2].path
+$alternateExport=[byte[]]$reordered[$exportPath].Clone()
+[Array]::Copy($original,0,$alternateExport,[int]$recipe.AcfOffset,$original.Length)
+Assert ((Hash $alternateExport) -eq $recipe.Exports[2].sha256[1]) 'Unexpected alternate source hash'
+$alternate=[ordered]@{}
+foreach ($name in $reordered.Keys) { $alternate[$name]=$reordered[$name] }
+$alternate[$exportPath]=$alternateExport
+$alternatePath=Join-Path $base 'original-routing.pak'
+Put $alternatePath (New-ScarletAudioPak $alternate)
+$alternateResources=New-ScarletStereoResources $alternatePath
+foreach ($key in $expected.Keys) {
+    Assert ((Hash $alternateResources[$key]) -eq (Hash $expected[$key])) ('Alternate routing changed generated ' + $key)
 }
 
 # A correct index and PAK checksum cannot make altered source audio acceptable.
