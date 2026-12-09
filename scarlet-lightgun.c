@@ -674,14 +674,23 @@ static void *pauseContext;
 static HANDLE pauseSettings;
 static wchar_t pauseResult[2048];
 static unsigned pauseKeys, pauseSelection;
-static HWND pauseButtons[2];
-enum { PAUSE_RESUME=101, PAUSE_SETTINGS=102, PAUSE_TIMER=1 };
+enum { PAUSE_RESUME=101, PAUSE_SETTINGS, PAUSE_QUIT, PAUSE_TIMER=1 };
+static const wchar_t *const pauseLabels[] = {L"Resume", L"Settings", L"Quit Game"};
+static HWND pauseButtons[ARRAYSIZE(pauseLabels)];
 enum { MENU_BACK=1, MENU_UP=2, MENU_DOWN=4, MENU_SELECT=8 };
+
+typedef bool (*SetPaused)(void *, bool);
+
+__declspec(dllexport) bool ScarletSetGamePaused(void *context, bool paused)
+{
+    /* Keep Blueprint unpause requests from dismissing a pause owned by our menu. */
+    if (!paused && pauseWindow) return false;
+    return ((SetPaused)gameAddress(0x11dd760))(context,paused);
+}
 
 static bool setPaused(void *context, bool paused)
 {
     /* UGameplayStatics::SetGamePaused and IsGamePaused in the verified export. */
-    typedef bool (*SetPaused)(void *, bool);
     typedef bool (*IsPaused)(void *);
     IsPaused isPaused = (IsPaused)(imageBase+0x11d4300);
     if (isPaused(context) == paused) return true;
@@ -764,6 +773,7 @@ static LRESULT CALLBACK pauseProc(HWND window, UINT message, WPARAM wp, LPARAM l
     if (message == WM_COMMAND && !pauseSettings && HIWORD(wp)==BN_CLICKED) {
         if (LOWORD(wp)==PAUSE_RESUME) resumeGame(window);
         if (LOWORD(wp)==PAUSE_SETTINGS) openPauseSettings(window);
+        if (LOWORD(wp)==PAUSE_QUIT) PostMessageW(gameWindow,WM_CLOSE,0,0);
         return 0;
     }
     if (message == WM_CLOSE) {
@@ -789,7 +799,8 @@ static LRESULT CALLBACK pauseProc(HWND window, UINT message, WPARAM wp, LPARAM l
         if (GetForegroundWindow()!=window) return 0;
         if (pressed & MENU_BACK) resumeGame(window);
         else if (pressed & (MENU_UP | MENU_DOWN)) {
-            pauseSelection ^= 1;
+            const unsigned count=ARRAYSIZE(pauseButtons);
+            pauseSelection=(pauseSelection + ((pressed & MENU_UP) ? count-1 : 1)) % count;
             SetFocus(pauseButtons[pauseSelection]);
         } else if (pressed & MENU_SELECT) {
             SendMessageW(pauseButtons[pauseSelection],BM_CLICK,0,0);
@@ -821,18 +832,19 @@ static bool beginPause(void *controller)
     RegisterClassW(&cls);
     RECT area;
     GetWindowRect(gameWindow,&area);
+    const int height=78+47*(int)ARRAYSIZE(pauseButtons);
     pauseWindow=CreateWindowExW(WS_EX_TOOLWINDOW,L"ScarletPause",L"Scarlet Dawn paused",
-        WS_POPUP|WS_CAPTION|WS_SYSMENU,(area.left+area.right-320)/2,(area.top+area.bottom-172)/2,
-        320,172,gameWindow,NULL,instance,NULL);
-    if (pauseWindow) {
-        for (unsigned index=0; index<2; ++index) {
-            pauseButtons[index]=CreateWindowW(L"BUTTON",index?L"Settings":L"Resume",
-                WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_PUSHBUTTON,18,18+47*(int)index,268,36,pauseWindow,
-                (HMENU)(UINT_PTR)(PAUSE_RESUME+index),instance,NULL);
-            if (pauseButtons[index]) SendMessageW(pauseButtons[index],WM_SETFONT,(WPARAM)GetStockObject(DEFAULT_GUI_FONT),TRUE);
-        }
+        WS_POPUP|WS_CAPTION|WS_SYSMENU,(area.left+area.right-320)/2,(area.top+area.bottom-height)/2,
+        320,height,gameWindow,NULL,instance,NULL);
+    bool ready=pauseWindow != NULL;
+    for (unsigned index=0; ready && index<ARRAYSIZE(pauseButtons); ++index) {
+        pauseButtons[index]=CreateWindowW(L"BUTTON",pauseLabels[index],
+            WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_PUSHBUTTON,18,18+47*(int)index,268,36,pauseWindow,
+            (HMENU)(UINT_PTR)(PAUSE_RESUME+index),instance,NULL);
+        ready=pauseButtons[index] != NULL;
+        if (ready) SendMessageW(pauseButtons[index],WM_SETFONT,(WPARAM)GetStockObject(DEFAULT_GUI_FONT),TRUE);
     }
-    if (!pauseWindow || !pauseButtons[0] || !pauseButtons[1] || !SetTimer(pauseWindow,PAUSE_TIMER,25,NULL)) {
+    if (!ready || !SetTimer(pauseWindow,PAUSE_TIMER,25,NULL)) {
         if (pauseWindow) DestroyWindow(pauseWindow);
         setPaused(controller,false);
         pauseContext=NULL;

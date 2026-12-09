@@ -47,7 +47,7 @@ assert u32(optional+32) == 0x1000 and u32(optional+36) == 0x200
 code_rva = u32(optional + 56)
 data_rva = code_rva + 0x1000
 
-# Import the controller tick and the offline credit functions. Each stub tail-jumps
+# Import the controller tick, offline credit functions and pause guard. Each stub tail-jumps
 # through the IAT, preserving the arguments and stack layout of the stock call.
 hooks = [
     ("ScarletLightgunTick", None, None),
@@ -58,6 +58,7 @@ hooks = [
     ("ScarletIsZeroCredit", 0x1B47E68, 0x1B3ECD0),
     ("ScarletPayGameCost", 0x1B48C1C, 0x1B401C0),
     ("ScarletCreditToString", 0x1B48E59, 0x1B418B0),
+    ("ScarletSetGamePaused", 0x16151F8, 0x11DD760),
 ]
 
 # Relocate the import descriptors. All stock thunks stay at their original addresses.

@@ -156,7 +156,7 @@ Med siktet **Original** visar handkontrollsläget en ring med punkt. Du kan väl
 
 ## Paus
 
-Tryck **Esc** eller **View / Back** på handkontrollen för att pausa. Välj **Resume** för att fortsätta eller **Settings** för att öppna inställningarna. Du kan navigera i pausmenyn med styrkorset och välja med **A**. Siktesinställningar och **Gamepad aim speed** börjar gälla när du fortsätter. Övriga inställningar börjar gälla nästa gång du startar spelet.
+Tryck **Esc** eller **View / Back** på handkontrollen för att pausa. Välj **Resume** för att fortsätta eller **Settings** för att öppna inställningarna. Välj **Quit Game** för att avsluta omgången och återgå till launchern du startade spelet från. Du kan navigera i pausmenyn med styrkorset och välja med **A**. Siktesinställningar och **Gamepad aim speed** börjar gälla när du fortsätter. Övriga inställningar börjar gälla nästa gång du startar spelet.
 
 ## Sinden och andra ljuspistoler
 
