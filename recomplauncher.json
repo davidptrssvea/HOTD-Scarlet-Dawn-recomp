@@ -38,7 +38,7 @@
       "id": "resolution",
       "label": "Resolution",
       "group": "Display",
-      "help": "Use Borderless with 640 × 480 or 800 × 600 for CRT fit. Set your Windows display to the matching resolution.",
+      "help": "Use Borderless with 640 × 480 or 800 × 600 for CRT. Set your Windows display to the matching resolution.",
       "defaults": { "Resolution": "\"1280x720\"" },
       "choices": [
         { "label": "640 × 480", "set": { "Resolution": "\"640x480\"" } },
@@ -59,6 +59,17 @@
       "choices": [
         { "label": "Windowed", "set": { "Display": "\"Windowed\"" } },
         { "label": "Borderless", "set": { "Display": "\"Borderless\"" } }
+      ]
+    },
+    {
+      "id": "crt_aspect",
+      "label": "CRT image",
+      "group": "Display",
+      "help": "Applies at 640 × 480 or 800 × 600 in Borderless. Stretch fills the largest 4:3 area on your screen.",
+      "defaults": { "CrtAspect": "\"Fit\"" },
+      "choices": [
+        { "label": "Fit", "set": { "CrtAspect": "\"Fit\"" } },
+        { "label": "Stretch", "set": { "CrtAspect": "\"Stretch\"" } }
       ]
     },
     {

@@ -85,7 +85,7 @@ Upplösning, renderingsskala, kvalitet, fönsterläge och VSync kan också välj
 
 ### CRT
 
-Ställ in skärmen på **640 × 480** eller **800 × 600** i Windows eller via ditt befintliga CRT-verktyg. Välj samma upplösning och **Borderless** i Scarlet Dawn. Spelet centreras med bibehållna 16:9-proportioner och svarta fält över och under. Pekaren och ljuspistolerna siktar inom spelytan. Windows skärmläge väljs som vanligt via drivrutinen.
+Välj **640 × 480** eller **800 × 600** och **Borderless** i Scarlet Dawn. Använd samma upplösning i Windows eller ditt CRT-verktyg när du spelar på en CRT. Under **CRT image** behåller **Fit** 16:9-proportionerna med svarta fält över och under. **Stretch** fyller största möjliga 4:3-yta på den aktuella skärmen. På en bredare skärm blir det svarta fält på sidorna. Valet gäller nästa gång spelet startas.
 
 ### Advanced Settings
 

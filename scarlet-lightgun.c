@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 #include <wchar.h>
 #include "scarlet-reticle.h"
 
@@ -36,7 +37,8 @@ static unsigned borderWidth;
 static HWND gameWindow, borderWindow;
 static HWND crtFrame;
 static int crtWidth;
-static bool crtLayoutPending, crtTopmost;
+static bool crtLayoutPending, crtTopmost, crtStretch;
+static RECT crtImage;
 static RECT borderBounds;
 static int whiteEdge, blackEdge;
 static uintptr_t imageBase;
@@ -99,6 +101,138 @@ static uintptr_t gameAddress(uintptr_t rva)
 {
     if (!imageBase) imageBase = (uintptr_t)GetModuleHandleW(NULL);
     return imageBase + rva;
+}
+
+static int crtRenderHeight(void)
+{
+    return crtWidth*9/16;
+}
+
+static bool crtStretching(void)
+{
+    return crtStretch && crtImage.right>crtImage.left && crtImage.bottom>crtImage.top;
+}
+
+static int scaleCrtCoordinate(int value, int from, int to)
+{
+    const int scaled=MulDiv(value,to,from);
+    if (value<0) return min(scaled,-1);
+    if (value>=from) return max(scaled,to);
+    return min(scaled,to-1);
+}
+
+static POINT crtToRender(POINT point)
+{
+    if (crtStretching()) {
+        point.x=scaleCrtCoordinate(point.x,crtImage.right-crtImage.left,crtWidth);
+        point.y=scaleCrtCoordinate(point.y,crtImage.bottom-crtImage.top,crtRenderHeight());
+    }
+    return point;
+}
+
+static POINT crtToOutput(POINT point)
+{
+    if (crtStretching()) {
+        point.x=scaleCrtCoordinate(point.x,crtWidth,crtImage.right-crtImage.left);
+        point.y=scaleCrtCoordinate(point.y,crtRenderHeight(),crtImage.bottom-crtImage.top);
+    }
+    return point;
+}
+
+static BOOL WINAPI renderClientRect(HWND hwnd, RECT *area)
+{
+    if (!GetClientRect(hwnd,area)) return FALSE;
+    if (hwnd==gameWindow && crtStretching() && area->right>0 && area->bottom>0) {
+        area->right=crtWidth;
+        area->bottom=crtRenderHeight();
+    }
+    return TRUE;
+}
+
+static bool crtGameFocused(void)
+{
+    return gameWindow && crtStretching() && !pauseWindow && GetForegroundWindow()==gameWindow;
+}
+
+static POINT crtScreenPoint(POINT point, bool toOutput)
+{
+    point.x-=crtImage.left;
+    point.y-=crtImage.top;
+    point=toOutput ? crtToOutput(point) : crtToRender(point);
+    point.x+=crtImage.left;
+    point.y+=crtImage.top;
+    return point;
+}
+
+static BOOL WINAPI crtEngineCursor(LPPOINT point)
+{
+    if (!GetCursorPos(point)) return FALSE;
+    if (crtGameFocused()) *point=crtScreenPoint(*point,false);
+    return TRUE;
+}
+
+static bool inCrtGameRect(int x, int y)
+{
+    return x>=crtImage.left && x<=crtImage.left+crtWidth && y>=crtImage.top &&
+           y<=crtImage.top+crtRenderHeight();
+}
+
+static BOOL WINAPI crtEngineSetCursor(int x, int y)
+{
+    POINT point={x,y};
+    if (crtGameFocused() && inCrtGameRect(x,y)) point=crtScreenPoint(point,true);
+    return SetCursorPos(point.x,point.y);
+}
+
+static BOOL WINAPI crtEngineClipCursor(const RECT *area)
+{
+    if (area && crtGameFocused() && inCrtGameRect(area->left,area->top) &&
+        inCrtGameRect(area->right,area->bottom)) {
+        const POINT topLeft=crtScreenPoint((POINT){area->left,area->top},true);
+        const POINT bottomRight=crtScreenPoint((POINT){area->right,area->bottom},true);
+        const RECT physical={topLeft.x,topLeft.y,bottomRight.x,bottomRight.y};
+        return ClipCursor(&physical);
+    }
+    return ClipCursor(area);
+}
+
+/* Keep Unreal's window and mouse coordinates at the 16:9 render size. The windowed
+   DXGI swap chain stretches that back buffer to the actual 4:3 client rectangle. */
+static bool installCrtEngineCoordinates(void)
+{
+    uint8_t *base=(uint8_t *)imageBase;
+    const IMAGE_DOS_HEADER *dos=(const IMAGE_DOS_HEADER *)base;
+    const IMAGE_NT_HEADERS *pe=(const IMAGE_NT_HEADERS *)(base+dos->e_lfanew);
+    const DWORD rva=pe->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress;
+    if (!rva) return false;
+    const IMAGE_IMPORT_DESCRIPTOR *entry=(const IMAGE_IMPORT_DESCRIPTOR *)(base+rva);
+    for (; entry->Name; ++entry) {
+        if (_stricmp((const char *)(base+entry->Name),"USER32.dll")) continue;
+        if (!entry->OriginalFirstThunk || !entry->FirstThunk) return false;
+        const IMAGE_THUNK_DATA *names=(const IMAGE_THUNK_DATA *)(base+entry->OriginalFirstThunk);
+        IMAGE_THUNK_DATA *slots=(IMAGE_THUNK_DATA *)(base+entry->FirstThunk);
+        struct { const char *name; ULONG_PTR replacement; IMAGE_THUNK_DATA *slot; } functions[]={
+            {"GetClientRect",(ULONG_PTR)renderClientRect,NULL},
+            {"GetCursorPos",(ULONG_PTR)crtEngineCursor,NULL},
+            {"SetCursorPos",(ULONG_PTR)crtEngineSetCursor,NULL},
+            {"ClipCursor",(ULONG_PTR)crtEngineClipCursor,NULL}
+        };
+        size_t count=0;
+        for (; names[count].u1.AddressOfData; ++count) {
+            if (IMAGE_SNAP_BY_ORDINAL(names[count].u1.Ordinal)) continue;
+            const IMAGE_IMPORT_BY_NAME *import=(const IMAGE_IMPORT_BY_NAME *)(base+names[count].u1.AddressOfData);
+            for (unsigned i=0; i<ARRAYSIZE(functions); ++i) {
+                if (!strcmp((const char *)import->Name,functions[i].name)) functions[i].slot=&slots[count];
+            }
+        }
+        for (unsigned i=0; i<ARRAYSIZE(functions); ++i) if (!functions[i].slot) return false;
+        DWORD protection;
+        if (!VirtualProtect(slots,count*sizeof *slots,PAGE_READWRITE,&protection)) return false;
+        for (unsigned i=0; i<ARRAYSIZE(functions); ++i) functions[i].slot->u1.Function=functions[i].replacement;
+        VirtualProtect(slots,count*sizeof *slots,protection,&protection);
+        return true;
+    }
+    return false;
 }
 
 /* Redirect the AMDaemon credit queries used by the stock start/continue Blueprints.
@@ -228,7 +362,7 @@ static void driverReload(unsigned player, bool down)
 static void aim(unsigned player, POINT point)
 {
     RECT client;
-    if (!GetClientRect(gameWindow, &client)) return;
+    if (!renderClientRect(gameWindow, &client)) return;
     struct Gun *gun = &guns[player];
     gun->point = point;
     screen(player, !gun->offscreenButton && PtInRect(&client, point));
@@ -290,7 +424,7 @@ static void jpacKey(unsigned key, LPARAM flags, bool down)
 static void updateJpacAim(void)
 {
     RECT client;
-    if (!GetClientRect(gameWindow,&client) || client.right<=0 || client.bottom<=0) return;
+    if (!renderClientRect(gameWindow,&client) || client.right<=0 || client.bottom<=0) return;
     LARGE_INTEGER clock;
     QueryPerformanceCounter(&clock);
     const double elapsed = jpacTick && gamepadFrequency ?
@@ -366,7 +500,7 @@ static void applyGamepad(unsigned player, const XINPUT_GAMEPAD *input, const REC
 static void updateGamepads(bool controllerChanged)
 {
     RECT client;
-    if (!GetClientRect(gameWindow,&client) || client.right <= 0 || client.bottom <= 0) return;
+    if (!renderClientRect(gameWindow,&client) || client.right <= 0 || client.bottom <= 0) return;
     LARGE_INTEGER clock;
     QueryPerformanceCounter(&clock);
     const double elapsed = gamepadTick && gamepadFrequency ?
@@ -443,7 +577,7 @@ static void rawPacket(HRAWINPUT handle)
     int p = rawPlayer(input.header.hDevice, absolute);
     if (p < 0) return;
     RECT client;
-    if (!GetClientRect(gameWindow, &client) || client.right <= 0 || client.bottom <= 0) return;
+    if (!renderClientRect(gameWindow, &client) || client.right <= 0 || client.bottom <= 0) return;
     const USHORT buttons = mouse->usButtonFlags;
     if (buttons & RI_MOUSE_RIGHT_BUTTON_DOWN) driverReload(p, true);
     if (buttons & RI_MOUSE_RIGHT_BUTTON_UP) driverReload(p, false);
@@ -455,7 +589,7 @@ static void rawPacket(HRAWINPUT handle)
             (desktop ? GetSystemMetrics(SM_XVIRTUALSCREEN) : 0) + (LONG)((int64_t)mouse->lLastX * (width-1) / 65535),
             (desktop ? GetSystemMetrics(SM_YVIRTUALSCREEN) : 0) + (LONG)((int64_t)mouse->lLastY * (height-1) / 65535)
         };
-        if (ScreenToClient(gameWindow, &pos)) aim(p, pos);
+        if (ScreenToClient(gameWindow, &pos)) aim(p,crtToRender(pos));
     } else if (mouse->lLastX || mouse->lLastY) {
         POINT pos = guns[p].point;
         if (!PtInRect(&client, pos)) pos = (POINT){client.right/2,client.bottom/2};
@@ -535,9 +669,9 @@ static void updateCrtLayout(void)
         if (GetMonitorInfoW(MonitorFromWindow(gameWindow,MONITOR_DEFAULTTONEAREST),&info)) {
             const RECT monitor=info.rcMonitor;
             const int width=monitor.right-monitor.left, height=monitor.bottom-monitor.top;
-            const int units=min(crtWidth/16,min(width/16,height/9));
+            const int units=crtStretch ? min(width/4,height/3) : min(crtWidth/16,min(width/16,height/9));
             if (units>0) {
-                const int w=units*16, h=units*9;
+                const int w=units*(crtStretch ? 4 : 16), h=units*(crtStretch ? 3 : 9);
                 const int x=monitor.left+(width-w)/2, y=monitor.top+(height-h)/2;
                 const RECT image={x,y,x+w,y+h};
                 const LONG_PTR style=GetWindowLongPtrW(gameWindow,GWL_STYLE);
@@ -547,6 +681,7 @@ static void updateCrtLayout(void)
                     SetWindowLongPtrW(gameWindow,GWL_STYLE,borderless);
                     flags|=SWP_FRAMECHANGED;
                 }
+                crtImage=image;
                 if (SetWindowPos(gameWindow,NULL,x,y,w,h,flags))
                     crtLayoutPending=!placeCrtFrame(&monitor,&image);
             }
@@ -566,6 +701,7 @@ static LRESULT CALLBACK gameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT
         borderWindow = NULL;
         crtFrame = NULL;
         crtTopmost = false;
+        SetRectEmpty(&crtImage);
         clearReticles();
         for (unsigned p=0;p<2;++p) reticleSprites[p].window=NULL;
         eventCount = 0;
@@ -612,7 +748,16 @@ static LRESULT CALLBACK gameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT
         return 0;
     }
     if (!jpacMode && wp == '5' && msg == WM_KEYDOWN && !(lp & (1L << 30)) && !pauseWindow) insertCredit();
-    if (!gunMode) return DefSubclassProc(hwnd,msg,wp,lp);
+    if (crtStretching() && msg==WM_SIZE && wp!=SIZE_MINIMIZED &&
+        LOWORD(lp)==crtImage.right-crtImage.left && HIWORD(lp)==crtImage.bottom-crtImage.top)
+        lp=MAKELPARAM(crtWidth,crtRenderHeight());
+    if (!gunMode) {
+        if (crtStretching() && (msg==WM_MOUSEMOVE || pointerMessage(msg))) {
+            const POINT point=crtToRender((POINT){GET_X_LPARAM(lp),GET_Y_LPARAM(lp)});
+            lp=MAKELPARAM(point.x,point.y);
+        }
+        return DefSubclassProc(hwnd,msg,wp,lp);
+    }
     if ((gamepadMode || jpacMode) && (msg == WM_MOUSEMOVE || msg == WM_MOUSEWHEEL || pointerMessage(msg)))
         return pointerMessage(msg) && msg >= WM_XBUTTONDOWN ? TRUE : 0;
     if (rawMode && msg == WM_INPUT) {
@@ -637,7 +782,7 @@ static LRESULT CALLBACK gameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT
         GetForegroundWindow() == hwnd) {
         if (msg == WM_RBUTTONDOWN || msg == WM_RBUTTONDBLCLK) driverReload(0, true);
         if (msg == WM_RBUTTONUP) driverReload(0, false);
-        POINT point = {GET_X_LPARAM(lp),GET_Y_LPARAM(lp)};
+        const POINT point=crtToRender((POINT){GET_X_LPARAM(lp),GET_Y_LPARAM(lp)});
         aim(0, point);
         switch (msg) {
         case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: press(0, FIRE_DOWN, true); break;
@@ -744,6 +889,8 @@ static void readEnvironment(void)
     wchar_t value[16] = L"";
     if (GetEnvironmentVariableW(L"SCARLET_CRT_WIDTH",value,ARRAYSIZE(value))==3 &&
         (!wcscmp(value,L"640") || !wcscmp(value,L"800"))) crtWidth=(int)wcstol(value,NULL,10);
+    crtStretch=crtWidth && GetEnvironmentVariableW(L"SCARLET_CRT_STRETCH",value,ARRAYSIZE(value))==1 &&
+               value[0]==L'1' && installCrtEngineCoordinates();
     value[0]=L'\0';
     GetEnvironmentVariableW(L"SCARLET_GUN_MODE",value,ARRAYSIZE(value));
     rawMode = !wcscmp(value,L"RawInput");
@@ -1084,7 +1231,7 @@ static void updateReticles(void *controller)
     POINT origin={0,0};
     if (!ClientToScreen(gameWindow,&origin)) return;
     for (unsigned p=0;p<2;++p) {
-        POINT point=*(const POINT *)((const uint8_t *)controller+(p?0xbe0:0xbd0));
+        POINT point=crtToOutput(*(const POINT *)((const uint8_t *)controller+(p?0xbe0:0xbd0)));
         const bool showPlayer = (gamepadMode || jpacMode) ?
             (jpacMode || gamepads[p].index != XUSER_MAX_COUNT) && (!p || secondPlayerIsActive) :
             (!p || rawMode) && appData[0x231+p];
@@ -1121,7 +1268,7 @@ __declspec(dllexport) void ScarletLightgunTick(void *controller)
     updateGamepadCursor(foreground);
     if (!rawMode && !gamepadMode && !jpacMode && foreground) {
         POINT point;
-        if (GetCursorPos(&point) && ScreenToClient(gameWindow,&point)) aim(0,point);
+        if (GetCursorPos(&point) && ScreenToClient(gameWindow,&point)) aim(0,crtToRender(point));
     }
     if (rawMode && foreground) {
         static ULONGLONG nextRegistrationCheck;

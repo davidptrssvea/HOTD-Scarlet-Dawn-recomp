@@ -80,7 +80,11 @@
                                 <TextBlock Text="Display mode"/><ComboBox Name="Display" AutomationProperties.Name="Display mode"/>
                             </StackPanel>
                         </Grid>
-                        <TextBlock Name="CrtHint" Text="CRT fit adds black bars above and below the game. Set the Windows display to the selected CRT resolution before playing." TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,8"/>
+                        <StackPanel Name="CrtPanel" Visibility="Collapsed" Margin="0,0,0,8">
+                            <TextBlock Text="CRT image"/>
+                            <ComboBox Name="CrtAspect" AutomationProperties.Name="CRT image"/>
+                            <TextBlock Text="Fit preserves the original proportions. Stretch fills the largest 4:3 area on your screen. On a CRT, use the same resolution in Windows." TextWrapping="Wrap"/>
+                        </StackPanel>
                         <CheckBox Name="VSync" Content="Vertical sync"/>
                         <Button Name="AdvancedOpen" Content="Advanced Settings"/>
                         <TextBlock Text="Audio" FontSize="23" FontWeight="SemiBold" Margin="0,4,0,5"/>

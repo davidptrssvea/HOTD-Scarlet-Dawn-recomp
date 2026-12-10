@@ -122,8 +122,9 @@ $controls.Resolution.ItemsSource = @(Get-ScarletResolutions)
 $controls.Scale.ItemsSource = @(50,67,75,85,100)
 $controls.Quality.ItemsSource = @('Low','Medium','High','Epic')
 $controls.Display.ItemsSource = @('Windowed','Borderless')
+$controls.CrtAspect.ItemsSource = @('Fit','Stretch')
 $updateCrtHint = {
-    $controls.CrtHint.Visibility = if (Test-ScarletCrtDisplay $controls.Resolution.SelectedItem $controls.Display.SelectedItem) {
+    $controls.CrtPanel.Visibility = if (Test-ScarletCrtDisplay $controls.Resolution.SelectedItem $controls.Display.SelectedItem) {
         'Visible'
     } else { 'Collapsed' }
 }
@@ -279,6 +280,7 @@ $loadSettings = {
     $controls.Scale.SelectedItem=[int]$settings.Scale
     $controls.Quality.SelectedIndex=[int]$settings.Quality
     $controls.Display.SelectedItem=$settings.Display
+    $controls.CrtAspect.SelectedItem=$settings.CrtAspect
     $controls.VSync.IsChecked=$settings.VSync
     $controls.AudioFix.IsChecked=$settings.StereoFix
     $controls.MuteCreditSounds.IsChecked=$settings.MuteCreditSounds
@@ -341,6 +343,7 @@ $controls.Save.Add_Click({
             Scale=[int]$controls.Scale.SelectedItem
             Quality=[int]$controls.Quality.SelectedIndex
             Display=[string]$controls.Display.SelectedItem
+            CrtAspect=[string]$controls.CrtAspect.SelectedItem
             VSync=[bool]$controls.VSync.IsChecked
             StereoFix=[bool]$controls.AudioFix.IsChecked
             MuteCreditSounds=[bool]$controls.MuteCreditSounds.IsChecked

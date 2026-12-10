@@ -105,7 +105,7 @@ function Get-ScarletSHA256([string]$Path) {
 }
 
 function Get-ScarletSettings([string]$Root) {
-    $settings = @{ Resolution='1280x720'; Scale=75; Quality=0; Display='Windowed'; VSync=$false; StereoFix=([IO.File]::Exists((Join-Path $Root ('Local/Audio/'+$ScarletStereoName))) -and [IO.File]::Exists((Join-Path $Root 'Local/Audio/NewProject.stereo.acf')))
+    $settings = @{ Resolution='1280x720'; Scale=75; Quality=0; Display='Windowed'; CrtAspect='Fit'; VSync=$false; StereoFix=([IO.File]::Exists((Join-Path $Root ('Local/Audio/'+$ScarletStereoName))) -and [IO.File]::Exists((Join-Path $Root 'Local/Audio/NewProject.stereo.acf')))
         InputMode='Mouse'; Gun1='auto'; Gun2='disabled'; BorderWidth=50; OffscreenReload=$true
         SindenSwitchWeaponOnReload=$false; MuteCreditSounds=$false; CreditMode='FreePlay'; CreditBudget=3
         ReticleStyle='Original'; ReticleSize=2; ReticleColor='White'; GamepadSensitivity=100
@@ -142,6 +142,7 @@ function Assert-ScarletSettings($Settings) {
         $Settings.Scale -notin 50,67,75,85,100 -or
         $Settings.Quality -notin 0,1,2,3 -or
         $Settings.Display -notin 'Windowed','Borderless' -or
+        $Settings.CrtAspect -notin 'Fit','Stretch' -or
         $Settings.VSync -isnot [bool] -or $Settings.StereoFix -isnot [bool] -or
         $Settings.InputMode -notin 'Mouse','Sinden','RawInput','Gamepad','Jpac' -or
         $Settings.GamepadSensitivity -notin 50,75,100,125,150,175 -or
@@ -1036,6 +1037,7 @@ function New-ScarletStartInfo([string]$Root, $Settings, [string]$ProgramRoot=$Ro
     $info.EnvironmentVariables['SCARLET_SETTINGS_ROOT'] = $Root
     $info.EnvironmentVariables['SCARLET_PROGRAM_ROOT'] = $ProgramRoot
     $info.EnvironmentVariables['SCARLET_CRT_WIDTH'] = if ($crt) { $width } else { '0' }
+    $info.EnvironmentVariables['SCARLET_CRT_STRETCH'] = if ($crt -and $Settings.CrtAspect -eq 'Stretch') { '1' } else { '0' }
     $info.EnvironmentVariables['SCARLET_CREDIT_MODE'] = switch ($Settings.CreditMode) {
         'Manual' { 'Manual' }
         'Budget' { 'Budget' }
@@ -1269,7 +1271,10 @@ function global:Get-HotdLibraryProfile($Installation) {
         $saved=Read-HotdLibraryFile (Join-Path $app 'Local/Settings.json')
         if ($saved.Resolution -match '^\d+x\d+$' -and $saved.Display -in 'Windowed','Borderless') {
             $profile.Display=($saved.Resolution -replace 'x',' × ')+' · '+$saved.Display
-            if (Test-ScarletCrtDisplay $saved.Resolution $saved.Display) { $profile.Display+=' CRT' }
+            if (Test-ScarletCrtDisplay $saved.Resolution $saved.Display) {
+                $crtAspect = if ($saved.CrtAspect -eq 'Stretch') { 'Stretch' } else { 'Fit' }
+                $profile.Display+=" CRT $crtAspect"
+            }
         }
         if ($saved.InputMode -in 'Mouse','Sinden','RawInput','Gamepad') {
             $profile.Input=switch ($saved.InputMode) { RawInput { 'Lightgun (Raw Input)' } Gamepad { 'Gamepad (XInput)' } Jpac { 'J-PAC (2 players)' } default { $saved.InputMode } }

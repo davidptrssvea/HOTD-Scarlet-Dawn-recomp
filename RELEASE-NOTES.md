@@ -1,8 +1,8 @@
-# Scarlet Dawn PC v1.0.19
+# Scarlet Dawn PC v1.0.20
 
-- Added CRT fit for **640 × 480** and **800 × 600** in **Borderless**. The full 16:9 game image is centered on the 4:3 display with black bars above and below.
-- Adjusted UI scaling at CRT resolutions so the title and Mode Select fit. The launcher also uses a compact layout on small desktops.
-- Set Windows or CRT Emudriver to the matching resolution, then select that resolution and **Borderless** in **Settings → Graphics**. See [issue #8](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/issues/8).
+- Added **CRT image → Stretch** for **640 × 480** and **800 × 600** in **Borderless**. It fills the largest 4:3 area on the current display and keeps the full game image visible.
+- Stretch keeps the low internal render resolution and scales the on-screen aim and shot coordinates to match the output.
+- **Fit** remains the default. Set your CRT to the matching resolution in Windows, then choose that resolution and **Borderless** in **Settings → Graphics**. [Issue #8](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/issues/8)
 
 ## Update
 
