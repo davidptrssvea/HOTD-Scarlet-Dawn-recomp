@@ -43,9 +43,9 @@
                 <GradientStop Color="#111420" Offset="1"/>
             </LinearGradientBrush>
         </Grid.Background>
-        <Grid Margin="48,34">
+        <Grid Name="LauncherGrid" Margin="48,34">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="440"/></Grid.ColumnDefinitions>
-            <StackPanel VerticalAlignment="Center" Margin="0,0,26,24">
+            <StackPanel Name="TitlePanel" VerticalAlignment="Center" Margin="0,0,26,24">
                 <TextBlock Text="THE HOUSE OF THE DEAD" FontSize="21" FontWeight="SemiBold" Foreground="#E8D9DF"/>
                 <TextBlock Text="SCARLET" FontSize="61" FontWeight="Black" Foreground="#EE796F"/>
                 <TextBlock Text="DAWN" FontSize="61" FontWeight="Black" Margin="0,-15,0,18"/>
@@ -80,6 +80,7 @@
                                 <TextBlock Text="Display mode"/><ComboBox Name="Display" AutomationProperties.Name="Display mode"/>
                             </StackPanel>
                         </Grid>
+                        <TextBlock Name="CrtHint" Text="CRT fit adds black bars above and below the game. Set the Windows display to the selected CRT resolution before playing." TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,8"/>
                         <CheckBox Name="VSync" Content="Vertical sync"/>
                         <Button Name="AdvancedOpen" Content="Advanced Settings"/>
                         <TextBlock Text="Audio" FontSize="23" FontWeight="SemiBold" Margin="0,4,0,5"/>

@@ -12,6 +12,14 @@ function Get-ScarletPresets {
     }
 }
 
+function Get-ScarletResolutions {
+    '640x480','800x600','960x540','1280x720','1600x900','1920x1080','2560x1440','3840x2160'
+}
+
+function Test-ScarletCrtDisplay($Resolution, $Display) {
+    $Display -eq 'Borderless' -and $Resolution -in '640x480','800x600'
+}
+
 function Get-ScarletAdvancedOptions {
     [ordered]@{
         FrameCap         = [ordered]@{'30'='30 FPS';'45'='45 FPS';'60'='60 FPS'}
@@ -130,7 +138,7 @@ function Assert-ScarletSettings($Settings) {
             throw "Invalid Scarlet Dawn setting for $key."
         }
     }
-    if ($Settings.Resolution -notin '960x540','1280x720','1600x900','1920x1080','2560x1440','3840x2160' -or
+    if ($Settings.Resolution -notin (Get-ScarletResolutions) -or
         $Settings.Scale -notin 50,67,75,85,100 -or
         $Settings.Quality -notin 0,1,2,3 -or
         $Settings.Display -notin 'Windowed','Borderless' -or
@@ -170,8 +178,20 @@ function Save-ScarletSettings([string]$Root, $Settings) {
     Set-ScarletFile (Join-Path $Root 'Local/Settings.json') ($Settings | ConvertTo-Json)
 }
 
-function Set-ScarletIni([string]$Path, [System.Collections.IDictionary]$Sections) {
-    $lines = if ([IO.File]::Exists($Path)) { [IO.File]::ReadAllLines($Path) } else { @() }
+function Set-ScarletIni([string]$Path, [System.Collections.IDictionary]$Sections, [string[]]$CrtUi) {
+    $lines = @(if ([IO.File]::Exists($Path)) { [IO.File]::ReadAllLines($Path) })
+    $crtStart = '; Begin Scarlet Dawn CRT UI'
+    $crtEnd = '; End Scarlet Dawn CRT UI'
+    if ($PSBoundParameters.ContainsKey('CrtUi')) {
+        $start = [Array]::IndexOf($lines,$crtStart)
+        $end = [Array]::IndexOf($lines,$crtEnd)
+        if ($start -ge 0 -and $end -gt $start) {
+            $lines = @(
+                $lines | Select-Object -First $start
+                $lines | Select-Object -Skip ($end+1)
+            )
+        }
+    }
     $destination = [Collections.Generic.List[string]]::new()
     $section = ''
     $seen = @{}
@@ -203,6 +223,11 @@ function Set-ScarletIni([string]$Path, [System.Collections.IDictionary]$Sections
         foreach ($key in $Sections[$section].Keys) {
             if ($null -ne $Sections[$section][$key]) { $destination.Add("$key=$($Sections[$section][$key])") }
         }
+    }
+    if ($CrtUi) {
+        $destination.Add($crtStart)
+        $destination.AddRange($CrtUi)
+        $destination.Add($crtEnd)
     }
     Set-ScarletFile $Path (($destination -join "`r`n") + "`r`n")
 }
@@ -916,12 +941,15 @@ function New-ScarletStartInfo([string]$Root, $Settings, [string]$ProgramRoot=$Ro
     $profile = Join-Path $Root 'Local/Profile'
     $config = Join-Path $profile 'Saved/Config/WindowsNoEditor'
     $width,$height = $Settings.Resolution.Split('x')
+    $crt = Test-ScarletCrtDisplay $Settings.Resolution $Settings.Display
+    $windowed = $Settings.Display -eq 'Windowed' -or $crt
+    if ($crt) { $height = ([int]$width * 9) / 16 }
     $quality = [int]$Settings.Quality
     $video = [ordered]@{
         ResolutionSizeX=$width; ResolutionSizeY=$height
         LastUserConfirmedResolutionSizeX=$width; LastUserConfirmedResolutionSizeY=$height
-        FullscreenMode=if ($Settings.Display -eq 'Windowed') { 2 } else { 1 }
-        LastConfirmedFullscreenMode=if ($Settings.Display -eq 'Windowed') { 2 } else { 1 }
+        FullscreenMode=if ($windowed) { 2 } else { 1 }
+        LastConfirmedFullscreenMode=if ($windowed) { 2 } else { 1 }
         bUseVSync=if ($Settings.VSync) { 'True' } else { 'False' }
         FrameRateLimit=('{0}.000000' -f $Settings.FrameCap); Version=5
     }
@@ -954,7 +982,7 @@ function New-ScarletStartInfo([string]$Root, $Settings, [string]$ProgramRoot=$Ro
         'r.SSR.Quality'=if ($Settings.Reflections -ge 0) { $Settings.Reflections } else { $null }
         'r.VolumetricFog'=if ($Settings.VolumetricFog -ge 0) { $Settings.VolumetricFog } else { $null }
         'r.BloomQuality'=if ($Settings.Bloom -ge 0) { $Settings.Bloom } else { $null }
-        'r.FullScreenMode'=if ($Settings.Display -eq 'Borderless' -and ($Settings.InputMode -ne 'Mouse' -or $Settings.ReticleStyle -ne 'Original')) { 1 } else { $null }
+        'r.FullScreenMode'=if (!$windowed -and ($Settings.InputMode -ne 'Mouse' -or $Settings.ReticleStyle -ne 'Original')) { 1 } else { $null }
     }
     $stereoEnabled = $Settings.StereoFix
     $audioWarning = $null
@@ -970,6 +998,13 @@ function New-ScarletStartInfo([string]$Root, $Settings, [string]$ProgramRoot=$Ro
         $audioWarning = "The stereo sound fix failed: $stereoError"
     }
     Sync-ScarletCreditSounds $mainPak $Settings.MuteCreditSounds
+    # UE4's stock DPI curve stops shrinking below 480 lines. Keep the 450-line
+    # layout that fits 800 pixels wide, and continue scaling it for a smaller viewport.
+    $crtUi = if ($crt) {
+        '[/Script/Engine.UserInterfaceSettings]'
+        'UIScaleRule=ShortestSide'
+        'UIScaleCurve=(EditorCurveData=(Keys=((InterpMode=RCIM_Linear,Time=0.0,Value=0.0),(InterpMode=RCIM_Linear,Time=450.0,Value=0.44444444))),ExternalCurve=None)'
+    }
     Set-ScarletIni (Join-Path $config 'Engine.ini') ([ordered]@{
         'SystemSettings'=$system
         'ConsoleVariables'=[ordered]@{ 't.MaxFPS'=$Settings.FrameCap; 'r.VSync'=[int]$Settings.VSync }
@@ -979,7 +1014,7 @@ function New-ScarletStartInfo([string]$Root, $Settings, [string]$ProgramRoot=$Ro
             WASAPI_SamplingRate=$(if ($stereoEnabled) { 48000 })
             WASAPI_BitsPerSample=$(if ($stereoEnabled) { 16 })
         }
-    })
+    }) -CrtUi $crtUi
     $freePlay = ($Settings.CreditMode -eq 'FreePlay').ToString().ToLowerInvariant()
     Set-ScarletIni (Join-Path $config 'Game.ini') ([ordered]@{
         '/Script/Hodzero.AppGameInstance'=[ordered]@{
@@ -994,12 +1029,13 @@ function New-ScarletStartInfo([string]$Root, $Settings, [string]$ProgramRoot=$Ro
     [void][IO.Directory]::CreateDirectory($logs)
     $stamp = [DateTime]::Now.ToString('yyyyMMdd-HHmmss-fff')
     $log = Join-Path $logs "Hodzero-$stamp.log"
-    $window = if ($Settings.Display -eq 'Windowed') { '-windowed' } else { '-fullscreen' }
+    $window = if ($windowed) { '-windowed' } else { '-fullscreen' }
     $info = [Diagnostics.ProcessStartInfo]::new()
     $aim = Get-ScarletPatchedExecutable $ProgramRoot $exe 'Aim'
     $info.FileName=Get-ScarletPatchedExecutable $ProgramRoot $aim 'Lightgun'
     $info.EnvironmentVariables['SCARLET_SETTINGS_ROOT'] = $Root
     $info.EnvironmentVariables['SCARLET_PROGRAM_ROOT'] = $ProgramRoot
+    $info.EnvironmentVariables['SCARLET_CRT_WIDTH'] = if ($crt) { $width } else { '0' }
     $info.EnvironmentVariables['SCARLET_CREDIT_MODE'] = switch ($Settings.CreditMode) {
         'Manual' { 'Manual' }
         'Budget' { 'Budget' }
@@ -1233,6 +1269,7 @@ function global:Get-HotdLibraryProfile($Installation) {
         $saved=Read-HotdLibraryFile (Join-Path $app 'Local/Settings.json')
         if ($saved.Resolution -match '^\d+x\d+$' -and $saved.Display -in 'Windowed','Borderless') {
             $profile.Display=($saved.Resolution -replace 'x',' × ')+' · '+$saved.Display
+            if (Test-ScarletCrtDisplay $saved.Resolution $saved.Display) { $profile.Display+=' CRT' }
         }
         if ($saved.InputMode -in 'Mouse','Sinden','RawInput','Gamepad') {
             $profile.Input=switch ($saved.InputMode) { RawInput { 'Lightgun (Raw Input)' } Gamepad { 'Gamepad (XInput)' } Jpac { 'J-PAC (2 players)' } default { $saved.InputMode } }

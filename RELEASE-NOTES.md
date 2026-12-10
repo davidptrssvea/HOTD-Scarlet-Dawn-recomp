@@ -1,8 +1,8 @@
-# Scarlet Dawn PC v1.0.18
+# Scarlet Dawn PC v1.0.19
 
-- Added **J-PAC (2 players)** under **Settings → Controls → Input mode**. Both players can aim and play using separate keys on the same keyboard or cabinet encoder in keyboard mode.
-- Each player can remap aim, fire, reload, weapon switch, Start, and Coin. To use the Coin buttons, select **Manual credits**. Both buttons add to the shared credit balance.
-- Save and relaunch the game to apply changes to the bindings. See [issue #12](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/issues/12).
+- Added CRT fit for **640 × 480** and **800 × 600** in **Borderless**. The full 16:9 game image is centered on the 4:3 display with black bars above and below.
+- Adjusted UI scaling at CRT resolutions so the title and Mode Select fit. The launcher also uses a compact layout on small desktops.
+- Set Windows or CRT Emudriver to the matching resolution, then select that resolution and **Borderless** in **Settings → Graphics**. See [issue #8](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/issues/8).
 
 ## Update
 

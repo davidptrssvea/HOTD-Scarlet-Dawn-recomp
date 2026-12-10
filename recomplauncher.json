@@ -38,8 +38,11 @@
       "id": "resolution",
       "label": "Resolution",
       "group": "Display",
+      "help": "Use Borderless with 640 × 480 or 800 × 600 for CRT fit. Set your Windows display to the matching resolution.",
       "defaults": { "Resolution": "\"1280x720\"" },
       "choices": [
+        { "label": "640 × 480", "set": { "Resolution": "\"640x480\"" } },
+        { "label": "800 × 600", "set": { "Resolution": "\"800x600\"" } },
         { "label": "960 × 540", "set": { "Resolution": "\"960x540\"" } },
         { "label": "1280 × 720", "set": { "Resolution": "\"1280x720\"" } },
         { "label": "1600 × 900", "set": { "Resolution": "\"1600x900\"" } },

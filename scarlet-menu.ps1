@@ -105,12 +105,30 @@ $controls = @{}
 foreach ($node in $xaml.SelectNodes('//*[@Name]')) {
     $controls[[string]$node.Name] = $window.FindName([string]$node.Name)
 }
+$workArea = [Windows.SystemParameters]::WorkArea
+if ($workArea.Width -lt $window.MinWidth -or $workArea.Height -lt $window.MinHeight) {
+    $window.MinWidth = [Math]::Min(440,$workArea.Width)
+    $window.MinHeight = [Math]::Min(360,$workArea.Height)
+    $window.Width = [Math]::Min($window.Width,$workArea.Width)
+    $window.Height = [Math]::Min($window.Height,$workArea.Height)
+    $controls.TitlePanel.Visibility = 'Collapsed'
+    $controls.LauncherGrid.ColumnDefinitions[0].Width = [Windows.GridLength]::new(0)
+    $controls.LauncherGrid.ColumnDefinitions[1].Width = [Windows.GridLength]::new(1,'Star')
+    $controls.LauncherGrid.Margin = [Windows.Thickness]::new(16,12,16,12)
+}
 $settings = Get-ScarletSettings $root
 $presets = Get-ScarletPresets
-$controls.Resolution.ItemsSource = @('960x540','1280x720','1600x900','1920x1080','2560x1440','3840x2160')
+$controls.Resolution.ItemsSource = @(Get-ScarletResolutions)
 $controls.Scale.ItemsSource = @(50,67,75,85,100)
 $controls.Quality.ItemsSource = @('Low','Medium','High','Epic')
 $controls.Display.ItemsSource = @('Windowed','Borderless')
+$updateCrtHint = {
+    $controls.CrtHint.Visibility = if (Test-ScarletCrtDisplay $controls.Resolution.SelectedItem $controls.Display.SelectedItem) {
+        'Visible'
+    } else { 'Collapsed' }
+}
+$controls.Resolution.Add_SelectionChanged($updateCrtHint)
+$controls.Display.Add_SelectionChanged($updateCrtHint)
 $controls.Preset.ItemsSource = @($presets.Keys)
 $controls.Preset.SelectedIndex = 0
 

@@ -34,6 +34,9 @@ static unsigned eventCount;
 static bool clearButtons, initialized, gunMode, rawMode, gamepadMode, jpacMode, reloadEnabled, switchWeaponOnReload;
 static unsigned borderWidth;
 static HWND gameWindow, borderWindow;
+static HWND crtFrame;
+static int crtWidth;
+static bool crtLayoutPending, crtTopmost;
 static RECT borderBounds;
 static int whiteEdge, blackEdge;
 static uintptr_t imageBase;
@@ -473,6 +476,85 @@ static bool pointerMessage(UINT message)
     return message >= WM_LBUTTONDOWN && message <= WM_XBUTTONDBLCLK && message != WM_MOUSEWHEEL;
 }
 
+static LRESULT CALLBACK crtFrameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
+{
+    if (msg==WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+    if (msg==WM_SETCURSOR) {
+        SetCursor(NULL);
+        return TRUE;
+    }
+    if (pointerMessage(msg) && gunMode && !rawMode && !gamepadMode && !jpacMode &&
+        GetForegroundWindow()==gameWindow) {
+        POINT point={GET_X_LPARAM(lp),GET_Y_LPARAM(lp)};
+        MapWindowPoints(hwnd,gameWindow,&point,1);
+        return SendMessageW(gameWindow,msg,wp,MAKELPARAM(point.x,point.y));
+    }
+    return DefWindowProcW(hwnd,msg,wp,lp);
+}
+
+static bool placeCrtFrame(const RECT *monitor, const RECT *image)
+{
+    if (!crtFrame) {
+        HINSTANCE instance=GetModuleHandleW(NULL);
+        WNDCLASSW cls={.lpfnWndProc=crtFrameProc,.hInstance=instance,.lpszClassName=L"ScarletCrtFrame",
+                      .hbrBackground=(HBRUSH)GetStockObject(BLACK_BRUSH)};
+        RegisterClassW(&cls);
+        crtFrame=CreateWindowExW(WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,cls.lpszClassName,L"",WS_POPUP,
+                                 0,0,0,0,gameWindow,NULL,instance,NULL);
+        if (!crtFrame) return false;
+    }
+    const int width=monitor->right-monitor->left, height=monitor->bottom-monitor->top;
+    HRGN frame=CreateRectRgn(0,0,width,height);
+    HRGN hole=CreateRectRgn(image->left-monitor->left,image->top-monitor->top,
+                           image->right-monitor->left,image->bottom-monitor->top);
+    const bool success=frame && hole && CombineRgn(frame,frame,hole,RGN_DIFF)!=ERROR &&
+                       SetWindowRgn(crtFrame,frame,TRUE);
+    if (!success && frame) DeleteObject(frame);
+    if (hole) DeleteObject(hole);
+    return success && SetWindowPos(crtFrame,NULL,monitor->left,monitor->top,width,height,
+                                   SWP_NOZORDER|SWP_NOACTIVATE);
+}
+
+static void showCrtFrame(bool show)
+{
+    if (crtTopmost!=show) {
+        if (SetWindowPos(gameWindow,show ? HWND_TOPMOST : HWND_NOTOPMOST,0,0,0,0,
+                         SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE))
+            crtTopmost=show;
+    }
+    if (crtFrame && !!IsWindowVisible(crtFrame)!=show) ShowWindow(crtFrame,show ? SW_SHOWNOACTIVATE : SW_HIDE);
+}
+
+static void updateCrtLayout(void)
+{
+    if (!crtWidth) return;
+    const HWND foreground=GetForegroundWindow();
+    const bool show=!IsIconic(gameWindow) && (foreground==gameWindow || (pauseWindow && foreground==pauseWindow));
+    if (crtLayoutPending && !IsIconic(gameWindow)) {
+        MONITORINFO info={.cbSize=sizeof info};
+        if (GetMonitorInfoW(MonitorFromWindow(gameWindow,MONITOR_DEFAULTTONEAREST),&info)) {
+            const RECT monitor=info.rcMonitor;
+            const int width=monitor.right-monitor.left, height=monitor.bottom-monitor.top;
+            const int units=min(crtWidth/16,min(width/16,height/9));
+            if (units>0) {
+                const int w=units*16, h=units*9;
+                const int x=monitor.left+(width-w)/2, y=monitor.top+(height-h)/2;
+                const RECT image={x,y,x+w,y+h};
+                const LONG_PTR style=GetWindowLongPtrW(gameWindow,GWL_STYLE);
+                const LONG_PTR borderless=(style & ~WS_OVERLAPPEDWINDOW) | WS_POPUP;
+                UINT flags=SWP_NOZORDER|SWP_NOACTIVATE;
+                if (style!=borderless) {
+                    SetWindowLongPtrW(gameWindow,GWL_STYLE,borderless);
+                    flags|=SWP_FRAMECHANGED;
+                }
+                if (SetWindowPos(gameWindow,NULL,x,y,w,h,flags))
+                    crtLayoutPending=!placeCrtFrame(&monitor,&image);
+            }
+        }
+    }
+    showCrtFrame(show);
+}
+
 static LRESULT CALLBACK gameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR data)
 {
     (void)data;
@@ -482,6 +564,8 @@ static LRESULT CALLBACK gameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT
         RemoveWindowSubclass(hwnd, gameProc, id);
         gameWindow = NULL;
         borderWindow = NULL;
+        crtFrame = NULL;
+        crtTopmost = false;
         clearReticles();
         for (unsigned p=0;p<2;++p) reticleSprites[p].window=NULL;
         eventCount = 0;
@@ -494,6 +578,9 @@ static LRESULT CALLBACK gameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT
         }
         jpacTick=0;
     }
+    if (crtWidth && (msg==WM_DISPLAYCHANGE || msg==WM_WINDOWPOSCHANGED)) crtLayoutPending=true;
+    if (crtWidth && msg==WM_ACTIVATE && LOWORD(wp)==WA_INACTIVE && (!pauseWindow || (HWND)lp!=pauseWindow))
+        showCrtFrame(false);
     if (msg == WM_SETCURSOR && LOWORD(lp)==HTCLIENT &&
         (hideNativeCursor || ((gamepadMode || jpacMode) && !pauseWindow && GetForegroundWindow()==hwnd))) {
         SetCursor(NULL);
@@ -647,6 +734,7 @@ static BOOL CALLBACK findWindow(HWND hwnd, LPARAM unused)
     if (!GetClassNameW(hwnd,cls,ARRAYSIZE(cls)) || wcscmp(cls,L"UnrealWindow")) return TRUE;
     if (!SetWindowSubclass(hwnd,gameProc,1,0)) return TRUE;
     gameWindow=hwnd;
+    crtLayoutPending=crtWidth!=0;
     if (rawMode) ensureRawRegistration();
     return FALSE;
 }
@@ -654,6 +742,9 @@ static BOOL CALLBACK findWindow(HWND hwnd, LPARAM unused)
 static void readEnvironment(void)
 {
     wchar_t value[16] = L"";
+    if (GetEnvironmentVariableW(L"SCARLET_CRT_WIDTH",value,ARRAYSIZE(value))==3 &&
+        (!wcscmp(value,L"640") || !wcscmp(value,L"800"))) crtWidth=(int)wcstol(value,NULL,10);
+    value[0]=L'\0';
     GetEnvironmentVariableW(L"SCARLET_GUN_MODE",value,ARRAYSIZE(value));
     rawMode = !wcscmp(value,L"RawInput");
     gamepadMode = !wcscmp(value,L"Gamepad");
@@ -1019,6 +1110,7 @@ __declspec(dllexport) void ScarletLightgunTick(void *controller)
     ((GameCall)(imageBase+0x1de6d0))(controller);
     if (!gameWindow) EnumThreadWindows(GetCurrentThreadId(),findWindow,0);
     if (!gameWindow) return;
+    updateCrtLayout();
     if (pauseWindow || beginPause(controller)) return;
     if (!gunMode) {
         updateReticles(controller);

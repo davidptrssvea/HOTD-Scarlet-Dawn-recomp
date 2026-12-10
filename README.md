@@ -83,6 +83,10 @@ To add the game from a release ZIP, extract it, open **Settings → Developers**
 
 Upplösning, renderingsskala, kvalitet, fönsterläge och VSync kan också väljas var för sig. Inställningarna används nästa gång du startar spelet.
 
+### CRT
+
+Ställ in skärmen på **640 × 480** eller **800 × 600** i Windows eller via ditt befintliga CRT-verktyg. Välj samma upplösning och **Borderless** i Scarlet Dawn. Spelet centreras med bibehållna 16:9-proportioner och svarta fält över och under. Pekaren och ljuspistolerna siktar inom spelytan. Windows skärmläge väljs som vanligt via drivrutinen.
+
 ### Advanced Settings
 
 Öppna **Settings → Advanced Settings** för att finjustera grafiken. Fältet **Preset** följer den valda grafikkvaliteten. **Reset to preset values** återställer avancerade val. Ändringarna gäller nästa gång du startar spelet.
