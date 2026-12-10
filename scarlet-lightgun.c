@@ -31,7 +31,7 @@ static struct Event {
     enum GunEvent kind;
 } events[64];
 static unsigned eventCount;
-static bool clearButtons, initialized, gunMode, rawMode, gamepadMode, reloadEnabled, switchWeaponOnReload;
+static bool clearButtons, initialized, gunMode, rawMode, gamepadMode, jpacMode, reloadEnabled, switchWeaponOnReload;
 static unsigned borderWidth;
 static HWND gameWindow, borderWindow;
 static RECT borderBounds;
@@ -51,6 +51,16 @@ static ULONGLONG nextGamepadScan;
 static unsigned cursorHideCalls, gamepadSensitivity = 100;
 static bool pauseRequested;
 static HWND pauseWindow;
+
+/* Matches Get-ScarletJpacDefaults in scarlet-settings.ps1. */
+enum JpacAction { JPAC_UP, JPAC_DOWN, JPAC_LEFT, JPAC_RIGHT, JPAC_FIRE,
+                  JPAC_RELOAD, JPAC_WEAPON, JPAC_START, JPAC_COIN, JPAC_ACTION_COUNT };
+static struct JpacPlayer {
+    unsigned keys[JPAC_ACTION_COUNT];
+    bool directions[4], positioned;
+    double x, y, movingFor;
+} jpacPlayers[2];
+static LONGLONG jpacTick;
 
 enum CreditMode { FREE_PLAY, MANUAL_CREDITS, CREDIT_BUDGET };
 enum { MAX_CREDITS = 99 };
@@ -150,7 +160,7 @@ static void releaseGamepadCursor(void)
 
 static void updateGamepadCursor(bool foreground)
 {
-    if (!gamepadMode) return;
+    if (!gamepadMode && !jpacMode) return;
     POINT point;
     RECT client;
     if (!foreground || pauseWindow || IsIconic(gameWindow) ||
@@ -225,6 +235,86 @@ static void resetGun(struct Gun *gun)
 {
     gun->inside = gun->trigger = gun->selecting = gun->starting = gun->offscreenButton = false;
     gun->point = (POINT){-1,-1};
+}
+
+static bool readJpacKeys(void)
+{
+    wchar_t value[96];
+    const DWORD length = GetEnvironmentVariableW(L"SCARLET_JPAC_KEYS",value,ARRAYSIZE(value));
+    if (!length || length >= ARRAYSIZE(value)) return false;
+    wchar_t *next = value;
+    bool used[256]={0};
+    for (unsigned p=0; p<2; ++p) {
+        for (unsigned action=0; action<JPAC_ACTION_COUNT; ++action) {
+            wchar_t *end;
+            const unsigned key = wcstoul(next,&end,10);
+            const bool last = p==1 && action==JPAC_COIN;
+            if (end==next || *end!=(last ? L'\0' : L',') ||
+                !key || key>=ARRAYSIZE(used) || key==VK_ESCAPE || used[key]) return false;
+            used[key]=true;
+            jpacPlayers[p].keys[action]=key;
+            next=end+1;
+        }
+    }
+    return true;
+}
+
+static void jpacKey(unsigned key, LPARAM flags, bool down)
+{
+    if (down && (flags & (1L<<30))) return;
+    /* Windows sends the generic modifiers in WM_KEY*, including the J-PAC's factory keys. */
+    if (key==VK_SHIFT) key=MapVirtualKeyW((flags>>16)&0xff,MAPVK_VSC_TO_VK_EX);
+    if (key==VK_CONTROL) key=(flags & (1L<<24)) ? VK_RCONTROL : VK_LCONTROL;
+    if (key==VK_MENU) key=(flags & (1L<<24)) ? VK_RMENU : VK_LMENU;
+    for (unsigned p=0; p<2; ++p) {
+        for (unsigned action=0; action<JPAC_ACTION_COUNT; ++action) {
+            if (jpacPlayers[p].keys[action]!=key) continue;
+            switch (action) {
+            case JPAC_UP: case JPAC_DOWN: case JPAC_LEFT: case JPAC_RIGHT:
+                jpacPlayers[p].directions[action]=down;
+                break;
+            case JPAC_FIRE: press(p,FIRE_DOWN,down); break;
+            case JPAC_WEAPON: press(p,SELECT_DOWN,down); break;
+            case JPAC_START: press(p,START_DOWN,down); break;
+            case JPAC_RELOAD: if (down) screen(p,false); break;
+            case JPAC_COIN: if (down) insertCredit(); break;
+            }
+            return;
+        }
+    }
+}
+
+static void updateJpacAim(void)
+{
+    RECT client;
+    if (!GetClientRect(gameWindow,&client) || client.right<=0 || client.bottom<=0) return;
+    LARGE_INTEGER clock;
+    QueryPerformanceCounter(&clock);
+    const double elapsed = jpacTick && gamepadFrequency ?
+        fmin((double)(clock.QuadPart-jpacTick) / (double)gamepadFrequency,0.05) : 0;
+    jpacTick=clock.QuadPart;
+    for (unsigned p=0; p<2; ++p) {
+        struct JpacPlayer *player = &jpacPlayers[p];
+        if (!player->positioned) {
+            player->x=client.right/2.0;
+            player->y=client.bottom/2.0;
+            player->positioned=true;
+        }
+        const int x=(int)player->directions[JPAC_RIGHT]-player->directions[JPAC_LEFT];
+        const int y=(int)player->directions[JPAC_DOWN]-player->directions[JPAC_UP];
+        if (x || y) {
+            const double speed=0.25 + 0.9*fmin(player->movingFor/0.32,1.0);
+            const double distance=client.bottom*elapsed*speed / (x && y ? 1.41421356237 : 1.0);
+            player->x+=x*distance;
+            player->y+=y*distance;
+            player->movingFor+=elapsed;
+        } else {
+            player->movingFor=0;
+        }
+        player->x=fmax(0,fmin(player->x,client.right-1));
+        player->y=fmax(0,fmin(player->y,client.bottom-1));
+        aim(p,(POINT){(LONG)(player->x+0.5),(LONG)(player->y+0.5)});
+    }
 }
 
 enum GamepadButton { PAD_FIRE=1, PAD_RELOAD=2, PAD_SELECT=4, PAD_START=8, PAD_PAUSE=16, PAD_COIN=32 };
@@ -398,10 +488,14 @@ static LRESULT CALLBACK gameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT
         for (unsigned p = 0; p < 2; ++p) {
             resetGun(&guns[p]);
             gamepads[p].synced = false;
+            ZeroMemory(jpacPlayers[p].directions,sizeof jpacPlayers[p].directions);
+            jpacPlayers[p].positioned=false;
+            jpacPlayers[p].movingFor=0;
         }
+        jpacTick=0;
     }
     if (msg == WM_SETCURSOR && LOWORD(lp)==HTCLIENT &&
-        (hideNativeCursor || (gamepadMode && !pauseWindow && GetForegroundWindow()==hwnd))) {
+        (hideNativeCursor || ((gamepadMode || jpacMode) && !pauseWindow && GetForegroundWindow()==hwnd))) {
         SetCursor(NULL);
         return TRUE;
     }
@@ -414,16 +508,25 @@ static LRESULT CALLBACK gameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT
         for (unsigned p = 0; p < 2; ++p) {
             resetGun(&guns[p]);
             gamepads[p].synced = false;
+            ZeroMemory(jpacPlayers[p].directions,sizeof jpacPlayers[p].directions);
+            jpacPlayers[p].movingFor=0;
         }
+        jpacTick=0;
     }
     if (wp == VK_ESCAPE && (msg == WM_KEYDOWN || msg == WM_KEYUP)) {
         if (msg == WM_KEYDOWN && !(lp & (1L << 30)) && GetForegroundWindow()==hwnd)
             pauseRequested = true;
         return 0;
     }
-    if (wp == '5' && msg == WM_KEYDOWN && !(lp & (1L << 30)) && !pauseWindow) insertCredit();
+    if (jpacMode && (msg==WM_KEYDOWN || msg==WM_KEYUP || msg==WM_SYSKEYDOWN || msg==WM_SYSKEYUP) &&
+        !(wp==VK_F4 && (lp & (1L<<29)))) {
+        if (!pauseWindow && GetForegroundWindow()==hwnd)
+            jpacKey((unsigned)wp,lp,msg==WM_KEYDOWN || msg==WM_SYSKEYDOWN);
+        return 0;
+    }
+    if (!jpacMode && wp == '5' && msg == WM_KEYDOWN && !(lp & (1L << 30)) && !pauseWindow) insertCredit();
     if (!gunMode) return DefSubclassProc(hwnd,msg,wp,lp);
-    if (gamepadMode && (msg == WM_MOUSEMOVE || msg == WM_MOUSEWHEEL || pointerMessage(msg)))
+    if ((gamepadMode || jpacMode) && (msg == WM_MOUSEMOVE || msg == WM_MOUSEWHEEL || pointerMessage(msg)))
         return pointerMessage(msg) && msg >= WM_XBUTTONDOWN ? TRUE : 0;
     if (rawMode && msg == WM_INPUT) {
         if (GetForegroundWindow() == hwnd) rawPacket((HRAWINPUT)lp);
@@ -554,10 +657,11 @@ static void readEnvironment(void)
     GetEnvironmentVariableW(L"SCARLET_GUN_MODE",value,ARRAYSIZE(value));
     rawMode = !wcscmp(value,L"RawInput");
     gamepadMode = !wcscmp(value,L"Gamepad");
+    jpacMode = !wcscmp(value,L"Jpac") && readJpacKeys();
     const bool sinden = !wcscmp(value,L"Sinden");
-    gunMode = rawMode || sinden || gamepadMode;
+    gunMode = rawMode || sinden || gamepadMode || jpacMode;
     configureReticle();
-    if (gamepadMode) {
+    if (gamepadMode || jpacMode) {
         LARGE_INTEGER frequency;
         if (QueryPerformanceFrequency(&frequency)) gamepadFrequency = frequency.QuadPart;
         if (reticleStyle == RETICLE_ORIGINAL) reticleStyle = RETICLE_RING_DOT;
@@ -567,12 +671,12 @@ static void readEnvironment(void)
         }
     }
     GetEnvironmentVariableW(L"SCARLET_GUN_RELOAD",value,ARRAYSIZE(value));
-    reloadEnabled = gamepadMode || wcscmp(value,L"0") != 0;
+    reloadEnabled = gamepadMode || jpacMode || wcscmp(value,L"0") != 0;
     switchWeaponOnReload = sinden &&
         GetEnvironmentVariableW(L"SCARLET_SINDEN_SWITCH_WEAPON_ON_RELOAD",value,ARRAYSIZE(value))==1 &&
         value[0]==L'1';
     if (GetEnvironmentVariableW(L"SCARLET_GUN_BORDER",value,ARRAYSIZE(value))) borderWidth = wcstoul(value,NULL,10);
-    if (gamepadMode || borderWidth>100) borderWidth=0;
+    if (gamepadMode || jpacMode || borderWidth>100) borderWidth=0;
     for (unsigned p=0; p<2; ++p) {
         if (!GetEnvironmentVariableW(p?L"SCARLET_GUN_P2":L"SCARLET_GUN_P1",guns[p].path,ARRAYSIZE(guns[p].path)))
             wcscpy(guns[p].path,p?L"disabled":L"auto");
@@ -589,8 +693,8 @@ static void gamePoint(void *controller, unsigned player, POINT point)
 
 static bool secondPlayerActive(void *controller)
 {
-    if (gamepadMode ? gamepads[1].index == XUSER_MAX_COUNT :
-        (!rawMode || !_wcsicmp(guns[1].path,L"disabled"))) return false;
+    if (!jpacMode && (gamepadMode ? gamepads[1].index == XUSER_MAX_COUNT :
+        (!rawMode || !_wcsicmp(guns[1].path,L"disabled")))) return false;
     typedef void *(*GetWorld)(void *);
     GetWorld getWorld = *(GetWorld *)(*(uint8_t **)controller+0x138);
     uint8_t *world = getWorld(controller);
@@ -751,7 +855,7 @@ static void applyPauseSettings(void)
     const unsigned color=GetPrivateProfileIntW(section,L"Color",99,pauseResult);
     const unsigned speed=GetPrivateProfileIntW(section,L"Sensitivity",gamepadSensitivity,pauseResult);
     if (style <= RETICLE_OPEN_CROSS) reticleStyle = (enum ReticleStyle)style;
-    if (gamepadMode && reticleStyle == RETICLE_ORIGINAL) reticleStyle = RETICLE_RING_DOT;
+    if ((gamepadMode || jpacMode) && reticleStyle == RETICLE_ORIGINAL) reticleStyle = RETICLE_RING_DOT;
     if (size >= 1 && size <= 3) reticleSize = (int)size;
     setReticleColor(color);
     if (speed >= 50 && speed <= 175) gamepadSensitivity = speed;
@@ -879,7 +983,7 @@ static void updateReticles(void *controller)
     POINT cursor={0,0};
     bool cursorInClient=GetCursorPos(&cursor) && ScreenToClient(gameWindow,&cursor) && PtInRect(&client,cursor);
     bool wasHidden=hideNativeCursor;
-    hideNativeCursor=cursorInClient && (gamepadMode || appData[0x231]!=0 || (rawMode && appData[0x232]!=0));
+    hideNativeCursor=cursorInClient && (gamepadMode || jpacMode || appData[0x231]!=0 || (rawMode && appData[0x232]!=0));
     if (hideNativeCursor) {
         CURSORINFO info={.cbSize=sizeof info};
         if (GetCursorInfo(&info) && (info.flags & CURSOR_SHOWING)) SetCursor(NULL);
@@ -890,8 +994,8 @@ static void updateReticles(void *controller)
     if (!ClientToScreen(gameWindow,&origin)) return;
     for (unsigned p=0;p<2;++p) {
         POINT point=*(const POINT *)((const uint8_t *)controller+(p?0xbe0:0xbd0));
-        const bool showPlayer = gamepadMode ?
-            gamepads[p].index != XUSER_MAX_COUNT && (!p || secondPlayerIsActive) :
+        const bool showPlayer = (gamepadMode || jpacMode) ?
+            (jpacMode || gamepads[p].index != XUSER_MAX_COUNT) && (!p || secondPlayerIsActive) :
             (!p || rawMode) && appData[0x231+p];
         if (reticleStyle==RETICLE_OFF || !showPlayer ||
             !PtInRect(&client,point) ||
@@ -923,7 +1027,7 @@ __declspec(dllexport) void ScarletLightgunTick(void *controller)
 
     const bool foreground = GetForegroundWindow() == gameWindow;
     updateGamepadCursor(foreground);
-    if (!rawMode && !gamepadMode && foreground) {
+    if (!rawMode && !gamepadMode && !jpacMode && foreground) {
         POINT point;
         if (GetCursorPos(&point) && ScreenToClient(gameWindow,&point)) aim(0,point);
     }
@@ -959,6 +1063,10 @@ __declspec(dllexport) void ScarletLightgunTick(void *controller)
     if (gamepadMode) {
         if (foreground) updateGamepads(controllerChanged);
         else gamepadTick = 0;
+    }
+    if (jpacMode) {
+        if (foreground) updateJpacAim();
+        else jpacTick=0;
     }
     for (unsigned i=0; i<eventCount; ++i) {
         const struct Event *e=&events[i];

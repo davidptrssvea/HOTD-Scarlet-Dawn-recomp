@@ -138,7 +138,7 @@ Choose **Settings → Credits → Credit mode**, save and launch the game.
 | Mode | How it works |
 | --- | --- |
 | **Free Play** | Unlimited starts and continues. This is the default for existing installations. |
-| **Manual credits** | Start at zero. Press **5** on the keyboard or click the **left stick (L3)** in Gamepad mode to add one credit. |
+| **Manual credits** | Start at zero. Press **5**, use an assigned Coin key in J-PAC mode, or click the **left stick (L3)** in Gamepad mode to add one credit. |
 | **Fixed credit budget** | Choose **1–99 starting credits**. Both players share the balance, which resets when you relaunch the game. |
 
 In the two credit modes, starting or continuing costs one credit per player. At zero, insert a credit in Manual credits mode or relaunch to reset a fixed budget.
@@ -153,6 +153,21 @@ Välj **Gamepad (XInput)** under **Settings → Controls** och spara. Läget st�
 - **Y** eller **RB** byter vapen.
 
 Med siktet **Original** visar handkontrollsläget en ring med punkt. Du kan välja ett annat sikte eller stänga av det under **Crosshair**.
+
+## J-PAC och två spelare på samma tangentbord
+
+Välj **Settings → Controls → Input mode → J-PAC (2 players)**. Kör arkadkortet i tangentbordsläge. Du kan ändra alla tangenter i varsin kolumn för spelare 1 och 2. Spara och starta om spelet för att tillämpa ändringarna.
+
+| Funktion | Spelare 1 | Spelare 2 |
+| --- | --- | --- |
+| Sikta upp, ned, vänster och höger | Piltangenterna | R, F, D, G |
+| Skjut och välj | Vänster Ctrl | A |
+| Ladda om | Vänster Alt | S |
+| Byt vapen | Mellanslag | Q |
+| Start | 1 | 2 |
+| Coin | 5 | 6 |
+
+Välj **Manual credits** för att använda Coin-knapparna. Båda lägger krediter i samma saldo. **Esc** öppnar pausmenyn.
 
 ## Paus
 

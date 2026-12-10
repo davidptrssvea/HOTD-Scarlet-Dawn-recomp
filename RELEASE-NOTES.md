@@ -1,8 +1,8 @@
-# Scarlet Dawn PC v1.0.17
+# Scarlet Dawn PC v1.0.18
 
-- Added **Quit Game** to the in-game pause menu. Press **Esc** or **View / Back** during gameplay to open the menu. **Quit Game** closes the game normally and returns you to the launcher you started it from.
-- Keep gameplay paused while the pause menu is open if game scripts request an unpause.
-- The pause menu supports mouse selection and controller navigation for **Resume**, **Settings**, and **Quit Game**.
+- Added **J-PAC (2 players)** under **Settings → Controls → Input mode**. Both players can aim and play using separate keys on the same keyboard or cabinet encoder in keyboard mode.
+- Each player can remap aim, fire, reload, weapon switch, Start, and Coin. To use the Coin buttons, select **Manual credits**. Both buttons add to the shared credit balance.
+- Save and relaunch the game to apply changes to the bindings. See [issue #12](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/issues/12).
 
 ## Update
 

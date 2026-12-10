@@ -111,7 +111,8 @@
         { "label": "Mouse", "set": { "InputMode": "\"Mouse\"" } },
         { "label": "Gamepad (XInput)", "set": { "InputMode": "\"Gamepad\"" } },
         { "label": "Sinden (Windows mouse)", "set": { "InputMode": "\"Sinden\"" } },
-        { "label": "Lightgun (Raw Input)", "set": { "InputMode": "\"RawInput\"" } }
+        { "label": "Lightgun (Raw Input)", "set": { "InputMode": "\"RawInput\"" } },
+        { "label": "J-PAC (2 players)", "set": { "InputMode": "\"Jpac\"" } }
       ]
     },
     {

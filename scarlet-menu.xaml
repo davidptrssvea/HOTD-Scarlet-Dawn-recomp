@@ -114,6 +114,20 @@
                         <TextBlock Text="Input mode"/>
                         <ComboBox Name="InputMode" AutomationProperties.Name="Input mode"/>
                         <TextBlock Name="ModeGuide" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed"/>
+                        <Grid Name="JpacPanel" Visibility="Collapsed" Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Column="1" Text="Player 1" FontWeight="SemiBold"/>
+                            <TextBlock Grid.Column="2" Text="Player 2" FontWeight="SemiBold"/>
+                            <UniformGrid Name="JpacBindings" Grid.Row="1" Grid.ColumnSpan="3" Columns="3"/>
+                        </Grid>
                         <StackPanel Name="GamepadPanel" Visibility="Collapsed">
                             <TextBlock Text="Gamepad aim speed"/>
                             <ComboBox Name="GamepadSensitivity" AutomationProperties.Name="Gamepad aim speed"/>

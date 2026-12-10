@@ -45,6 +45,31 @@ function Get-ScarletReticleColors {
     [ordered]@{'White'='#FFFFFF';'Red'='#FF5050';'Green'='#74FF79';'Cyan'='#5DEAFF';'Amber'='#FFD65B'}
 }
 
+function Get-ScarletJpacActions {
+    [ordered]@{Up='Aim up'; Down='Aim down'; Left='Aim left'; Right='Aim right'
+        Fire='Fire / Select'; Reload='Reload'; Weapon='Switch weapon'; Start='Start'; Coin='Coin'}
+}
+
+function Get-ScarletJpacDefaults {
+    [ordered]@{
+        P1Up=38; P1Down=40; P1Left=37; P1Right=39; P1Fire=162; P1Reload=164; P1Weapon=32; P1Start=49; P1Coin=53
+        P2Up=82; P2Down=70; P2Left=68; P2Right=71; P2Fire=65; P2Reload=83; P2Weapon=81; P2Start=50; P2Coin=54
+    }
+}
+
+function Get-ScarletJpacKeyChoices {
+    $keys = [ordered]@{
+        '38'='Up arrow'; '40'='Down arrow'; '37'='Left arrow'; '39'='Right arrow'
+        '162'='Left Ctrl'; '163'='Right Ctrl'; '164'='Left Alt'; '165'='Right Alt'
+        '160'='Left Shift'; '161'='Right Shift'; '32'='Space'; '13'='Enter'; '9'='Tab'; '8'='Backspace'
+        '45'='Insert'; '46'='Delete'; '36'='Home'; '35'='End'; '33'='Page Up'; '34'='Page Down'
+    }
+    foreach ($key in ((65..90) + (48..57))) { $keys[[string]$key] = [string][char]$key }
+    foreach ($number in 0..9) { $keys[[string](96+$number)] = "Numpad $number" }
+    foreach ($number in 1..12) { $keys[[string](111+$number)] = "F$number" }
+    $keys
+}
+
 function Set-ScarletFile([string]$Path, [string]$Text) {
     Set-ScarletBytes $Path ([Text.Encoding]::UTF8.GetBytes($Text))
 }
@@ -75,7 +100,8 @@ function Get-ScarletSettings([string]$Root) {
     $settings = @{ Resolution='1280x720'; Scale=75; Quality=0; Display='Windowed'; VSync=$false; StereoFix=([IO.File]::Exists((Join-Path $Root ('Local/Audio/'+$ScarletStereoName))) -and [IO.File]::Exists((Join-Path $Root 'Local/Audio/NewProject.stereo.acf')))
         InputMode='Mouse'; Gun1='auto'; Gun2='disabled'; BorderWidth=50; OffscreenReload=$true
         SindenSwitchWeaponOnReload=$false; MuteCreditSounds=$false; CreditMode='FreePlay'; CreditBudget=3
-        ReticleStyle='Original'; ReticleSize=2; ReticleColor='White'; GamepadSensitivity=100 }
+        ReticleStyle='Original'; ReticleSize=2; ReticleColor='White'; GamepadSensitivity=100
+        JpacKeys=(Get-ScarletJpacDefaults) }
     $defaults=Get-ScarletAdvancedDefaults
     foreach ($key in $defaults.Keys) { $settings[$key]=$defaults[$key] }
     $path = Join-Path $Root 'Local/Settings.json'
@@ -83,7 +109,14 @@ function Get-ScarletSettings([string]$Root) {
         $saved = [IO.File]::ReadAllText($path) | ConvertFrom-Json
         foreach ($name in @($settings.Keys)) {
             $property = $saved.PSObject.Properties[$name]
-            if ($null -ne $property) { $settings[$name] = $property.Value }
+            if ($null -eq $property) { continue }
+            if ($name -eq 'JpacKeys' -and $property.Value -is [pscustomobject]) {
+                foreach ($entry in $property.Value.PSObject.Properties) {
+                    if ($settings.JpacKeys.Contains($entry.Name)) { $settings.JpacKeys[$entry.Name] = $entry.Value }
+                }
+            } else {
+                $settings[$name] = $property.Value
+            }
         }
     }
     Assert-ScarletSettings $settings
@@ -102,7 +135,7 @@ function Assert-ScarletSettings($Settings) {
         $Settings.Quality -notin 0,1,2,3 -or
         $Settings.Display -notin 'Windowed','Borderless' -or
         $Settings.VSync -isnot [bool] -or $Settings.StereoFix -isnot [bool] -or
-        $Settings.InputMode -notin 'Mouse','Sinden','RawInput','Gamepad' -or
+        $Settings.InputMode -notin 'Mouse','Sinden','RawInput','Gamepad','Jpac' -or
         $Settings.GamepadSensitivity -notin 50,75,100,125,150,175 -or
         $Settings.ReticleStyle -notin (Get-ScarletReticleStyles).Keys -or
         $Settings.ReticleColor -notin (Get-ScarletReticleColors).Keys -or $Settings.ReticleSize -notin 1,2,3 -or
@@ -115,6 +148,20 @@ function Assert-ScarletSettings($Settings) {
         !$Settings.Gun1 -or !$Settings.Gun2 -or $Settings.Gun1.Length -gt 1023 -or $Settings.Gun2.Length -gt 1023 -or
         ($Settings.Gun1 -eq $Settings.Gun2 -and $Settings.Gun1 -notin 'auto','disabled')) {
         throw 'Invalid Scarlet Dawn settings.'
+    }
+    $keyChoices = Get-ScarletJpacKeyChoices
+    $used = @{}
+    if ($Settings.JpacKeys -isnot [System.Collections.IDictionary]) { throw 'Invalid J-PAC controls.' }
+    foreach ($binding in (Get-ScarletJpacDefaults).Keys) {
+        $code = $Settings.JpacKeys[$binding]
+        if (($code -isnot [int] -and $code -isnot [long]) -or !$keyChoices.Contains([string]$code)) {
+            throw "Choose a valid key for $binding in the J-PAC controls."
+        }
+        $code = [int]$code
+        if ($used.ContainsKey($code)) {
+            throw "$($keyChoices[[string]$code]) is assigned to both $($used[$code]) and $binding. Choose a different J-PAC key."
+        }
+        $used[$code] = $binding
     }
 }
 
@@ -960,6 +1007,9 @@ function New-ScarletStartInfo([string]$Root, $Settings, [string]$ProgramRoot=$Ro
     }
     $info.EnvironmentVariables['SCARLET_CREDIT_BUDGET'] = [string]$Settings.CreditBudget
     $info.EnvironmentVariables['SCARLET_GUN_MODE'] = $Settings.InputMode
+    if ($Settings.InputMode -eq 'Jpac') {
+        $info.EnvironmentVariables['SCARLET_JPAC_KEYS'] = ((Get-ScarletJpacDefaults).Keys | ForEach-Object { $Settings.JpacKeys[$_] }) -join ','
+    }
     $info.EnvironmentVariables['SCARLET_GAMEPAD_SENSITIVITY'] = [string]$Settings.GamepadSensitivity
     $info.EnvironmentVariables['SCARLET_GUN_P1'] = $Settings.Gun1
     $info.EnvironmentVariables['SCARLET_GUN_P2'] = $Settings.Gun2
@@ -1185,7 +1235,7 @@ function global:Get-HotdLibraryProfile($Installation) {
             $profile.Display=($saved.Resolution -replace 'x',' × ')+' · '+$saved.Display
         }
         if ($saved.InputMode -in 'Mouse','Sinden','RawInput','Gamepad') {
-            $profile.Input=switch ($saved.InputMode) { RawInput { 'Lightgun (Raw Input)' } Gamepad { 'Gamepad (XInput)' } default { $saved.InputMode } }
+            $profile.Input=switch ($saved.InputMode) { RawInput { 'Lightgun (Raw Input)' } Gamepad { 'Gamepad (XInput)' } Jpac { 'J-PAC (2 players)' } default { $saved.InputMode } }
         }
         if ($saved.InputMode -eq 'Sinden' -and $saved.OffscreenReload -eq $true) {
             $profile.Extra=if ($saved.SindenSwitchWeaponOnReload -eq $true) {'Reload or switch weapon'} else {'Off-screen reload'}

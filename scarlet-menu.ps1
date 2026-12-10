@@ -130,8 +130,27 @@ $selectCombo = {
         if ($item.Tag -eq $Code) { $Control.SelectedItem=$item; return }
     }
 }
-$inputModes = [ordered]@{ Mouse='Mouse'; Gamepad='Gamepad (XInput)'; Sinden='Sinden (Windows mouse)'; RawInput='Lightgun (Raw Input)' }
+$inputModes = [ordered]@{ Mouse='Mouse'; Gamepad='Gamepad (XInput)'; Sinden='Sinden (Windows mouse)'; RawInput='Lightgun (Raw Input)'; Jpac='J-PAC (2 players)' }
 & $fillCombo $controls.InputMode @($inputModes.Keys | ForEach-Object { @{Code=$_;Label=$inputModes[$_]} })
+$jpacActions = Get-ScarletJpacActions
+$jpacKeys = Get-ScarletJpacKeyChoices
+$jpacChoices = @($jpacKeys.Keys | ForEach-Object { @{Code=[int]$_;Label=$jpacKeys[$_]} })
+$jpacCombos = @{}
+foreach ($action in $jpacActions.Keys) {
+    $label = [Windows.Controls.TextBlock]::new()
+    $label.Text = $jpacActions[$action]
+    $label.VerticalAlignment = 'Center'
+    [void]$controls.JpacBindings.Children.Add($label)
+    foreach ($player in 1,2) {
+        $combo = [Windows.Controls.ComboBox]::new()
+        $combo.Margin = [Windows.Thickness]::new(0,0,8,7)
+        $combo.MaxDropDownHeight = 250
+        [Windows.Automation.AutomationProperties]::SetName($combo,"Player $player $($label.Text)")
+        & $fillCombo $combo $jpacChoices
+        $jpacCombos["P$player$action"] = $combo
+        [void]$controls.JpacBindings.Children.Add($combo)
+    }
+}
 & $fillCombo $controls.GamepadSensitivity @(50,75,100,125,150,175 | ForEach-Object { @{Code=$_;Label=('{0}%' -f $_)} })
 & $fillCombo $controls.CreditMode @(
     @{Code='FreePlay';Label='Free Play'}
@@ -143,7 +162,7 @@ $controls.CreditMode.Add_SelectionChanged({
     $mode=$controls.CreditMode.SelectedItem.Tag
     $controls.CreditBudgetPanel.Visibility=if ($mode -eq 'Budget') { 'Visible' } else { 'Collapsed' }
     $controls.CreditHint.Text=switch ($mode) {
-        'Manual' { 'Start at zero. Press 5 or click the left stick in Gamepad mode to add a credit.' }
+        'Manual' { 'Start at zero. Press 5, use your assigned Coin keys in J-PAC mode, or click the left stick in Gamepad mode.' }
         'Budget' { 'Both players share this budget. It resets when you relaunch the game.' }
     }
     $controls.CreditHint.Visibility=if ($controls.CreditHint.Text) { 'Visible' } else { 'Collapsed' }
@@ -216,6 +235,7 @@ $controls.InputMode.Add_SelectionChanged({
     $controls.GunPanel.Visibility=if ($mode -eq 'RawInput') { 'Visible' } else { 'Collapsed' }
     $controls.LightgunPanel.Visibility=if ($mode -in 'Sinden','RawInput') { 'Visible' } else { 'Collapsed' }
     $controls.GamepadPanel.Visibility=if ($mode -eq 'Gamepad') { 'Visible' } else { 'Collapsed' }
+    $controls.JpacPanel.Visibility=if ($mode -eq 'Jpac') { 'Visible' } else { 'Collapsed' }
     $controls.SindenSwitchWeaponOnReload.Visibility=if ($mode -eq 'Sinden') { 'Visible' } else { 'Collapsed' }
     $controls.ModeGuide.Text = if ($mode -eq 'RawInput') {
         'Auto assigns absolute guns in first-use order. For two players, select a second device and use 2 to join.'
@@ -223,6 +243,8 @@ $controls.InputMode.Add_SelectionChanged({
         'Start the Sinden software and calibrate with the border visible. Use 1 or Enter to join.'
     } elseif ($mode -eq 'Gamepad') {
         'Either stick aims. RT or A shoots and selects items. X or LB reloads. Y or RB switches weapons. Menu joins. View or Esc pauses.'
+    } elseif ($mode -eq 'Jpac') {
+        'Use keyboard mode on your encoder. Assign a different key to each action. Coin keys add credits in Manual credits mode. Controls apply on the next launch.'
     } else { '' }
     $controls.ModeGuide.Visibility = if ($controls.ModeGuide.Text) { 'Visible' } else { 'Collapsed' }
 })
@@ -245,6 +267,7 @@ $loadSettings = {
     & $selectCombo $controls.CreditBudget $settings.CreditBudget
     & $selectCombo $controls.CreditMode $settings.CreditMode
     & $selectCombo $controls.InputMode $settings.InputMode
+    foreach ($binding in $jpacCombos.Keys) { & $selectCombo $jpacCombos[$binding] $settings.JpacKeys[$binding] }
     & $selectCombo $controls.GamepadSensitivity $settings.GamepadSensitivity
     & $selectCombo $controls.BorderWidth ([int]$settings.BorderWidth)
     $controls.OffscreenReload.IsChecked=$settings.OffscreenReload
@@ -318,6 +341,8 @@ $controls.Save.Add_Click({
         }
         $next=$settings.Clone()
         foreach ($key in $changes.Keys) { $next[$key]=$changes[$key] }
+        $next.JpacKeys = Get-ScarletJpacDefaults
+        foreach ($binding in $jpacCombos.Keys) { $next.JpacKeys[$binding] = $jpacCombos[$binding].SelectedItem.Tag }
         Save-ScarletSettings $root $next
         if ($fromPause) {
             $style=[array]::IndexOf(@((Get-ScarletReticleStyles).Keys),$next.ReticleStyle)
@@ -400,7 +425,7 @@ $window.Add_PreviewKeyDown({
     param($sender,$eventArgs)
     if ($eventArgs.Key -ne 'Escape' -or @($controls.Values | Where-Object {
         $_ -is [Windows.Controls.ComboBox] -and $_.IsDropDownOpen
-    }).Count) { return }
+    }).Count -or @($jpacCombos.Values | Where-Object IsDropDownOpen).Count) { return }
     if ($controls.MainPage.IsVisible) { $window.Close() }
     elseif ($controls.AdvancedPage.IsVisible) { & $showPage 'Settings'; [void]$controls.AdvancedOpen.Focus() }
     elseif ($fromPause) { $window.Close() }
