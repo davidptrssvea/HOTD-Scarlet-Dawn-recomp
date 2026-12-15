@@ -80,6 +80,7 @@
                                 <TextBlock Text="Display mode"/><ComboBox Name="Display" AutomationProperties.Name="Display mode"/>
                             </StackPanel>
                         </Grid>
+                        <TextBlock Text="Game language (experimental)"/><ComboBox Name="Language" AutomationProperties.Name="Game language" ToolTip="Requests localized text from the installed game. Some screens may use the default language."/>
                         <StackPanel Name="CrtPanel" Visibility="Collapsed" Margin="0,0,0,8">
                             <TextBlock Text="CRT image"/>
                             <ComboBox Name="CrtAspect" AutomationProperties.Name="CRT image"/>

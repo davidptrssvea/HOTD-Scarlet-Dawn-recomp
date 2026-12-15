@@ -196,3 +196,11 @@ I Sinden-läget kan du även slå på **Switch weapon on reload if an extra weap
 Ett dolt speltest gick från attract-läget via spelarinträde och banval till första banan, med TeknoParrot och JVSCD avstängda. I Items följde markeringen pekaren mellan Machine Gun EX och Energy Cannon vid 1280 × 720. Klick valde båda rutorna. Machine Gun EX markerades och valdes även vid 1920 × 1080. Avfyrning verifierades på första banan efter menyfixen. Performance-profilen började rendera i 960 × 540 med en texturpool på 512 MB. Spelet använder även vissa egna renderingsmål i 1920 × 1080 när banan laddas.
 
 Stereopatchen monterades under speltestet. Ljudutmatningen var avstängd, så patchens hörbara resultat ingick inte i testet.
+
+## Game language (Windows)
+
+In Settings, choose Game language and restart the game. Spanish, French, Italian, Portuguese, Turkish and English are available for the Windows Export build. Game default preserves the previous behavior.
+
+This experimental option uses twelve text resources from your local game data. Some graphics, prompts and voices may stay in their original language. No arcade test menu is required. No game data is included in this download.
+
+Selecting Game default removes the recognized local text overlay on the next launch. If the launcher finds an unknown Hodzero-CodexText_P.pak, move that file outside the Paks folder and retry. The main game PAK stays unchanged.

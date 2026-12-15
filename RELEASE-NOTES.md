@@ -1,11 +1,5 @@
-# Scarlet Dawn v1.0.21
+# Scarlet Dawn v1.0.22
 
-This Windows update improves how the launcher hands off a finished update to the installer.
+In Settings, choose Game language and restart the game. Spanish, French, Italian, Portuguese, Turkish and English are available for the Windows Export build. Game default preserves the previous behavior.
 
-- A slow confirmation no longer uses up the time allotted for the launcher to close.
-- Separate messages explain whether confirmation was missing or the launcher process stayed open.
-- The installer releases its lock before displaying an error and avoids opening a second launcher on failure.
-
-The installer still waits for approval and for the launcher to exit before replacing files. These changes apply to future updates once this version is installed.
-
-Use **Updates > Download and install**. If your current updater stalls, close the launcher and run **Setup.cmd** from a freshly extracted release ZIP with your original game data and existing installation folder.
+This experimental option uses twelve text resources from your local game data. Some graphics, prompts and voices may stay in their original language. No arcade test menu is required. No game data is included in this download.

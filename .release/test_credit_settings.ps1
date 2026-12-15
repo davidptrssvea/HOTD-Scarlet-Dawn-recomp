@@ -46,3 +46,5 @@ try {
         [IO.Directory]::Delete($root,$true)
     }
 }
+
+& "$PSScriptRoot/test_language.ps1"

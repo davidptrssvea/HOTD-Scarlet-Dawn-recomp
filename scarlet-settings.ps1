@@ -49,6 +49,10 @@ function Get-ScarletReticleStyles {
     [ordered]@{'Original'='Original';'Off'='Off';'Dot'='Dot';'Cross'='Cross';'Ring'='Ring';'RingDot'='Ring + dot';'OpenCross'='Open cross'}
 }
 
+function Get-ScarletLanguages {
+    [ordered]@{'Game default'=''; English='en'; Spanish='es'; French='fr'; Italian='it'; Portuguese='pt'; Turkish='tr'}
+}
+
 function Get-ScarletReticleColors {
     [ordered]@{'White'='#FFFFFF';'Red'='#FF5050';'Green'='#74FF79';'Cyan'='#5DEAFF';'Amber'='#FFD65B'}
 }
@@ -105,7 +109,7 @@ function Get-ScarletSHA256([string]$Path) {
 }
 
 function Get-ScarletSettings([string]$Root) {
-    $settings = @{ Resolution='1280x720'; Scale=75; Quality=0; Display='Windowed'; CrtAspect='Fit'; VSync=$false; StereoFix=([IO.File]::Exists((Join-Path $Root ('Local/Audio/'+$ScarletStereoName))) -and [IO.File]::Exists((Join-Path $Root 'Local/Audio/NewProject.stereo.acf')))
+    $settings = @{ Resolution='1280x720'; Scale=75; Quality=0; Language='Game default'; Display='Windowed'; CrtAspect='Fit'; VSync=$false; StereoFix=([IO.File]::Exists((Join-Path $Root ('Local/Audio/'+$ScarletStereoName))) -and [IO.File]::Exists((Join-Path $Root 'Local/Audio/NewProject.stereo.acf')))
         InputMode='Mouse'; Gun1='auto'; Gun2='disabled'; BorderWidth=50; OffscreenReload=$true
         SindenSwitchWeaponOnReload=$false; MuteCreditSounds=$false; CreditMode='FreePlay'; CreditBudget=3
         ReticleStyle='Original'; ReticleSize=2; ReticleColor='White'; GamepadSensitivity=100
@@ -141,6 +145,7 @@ function Assert-ScarletSettings($Settings) {
     if ($Settings.Resolution -notin (Get-ScarletResolutions) -or
         $Settings.Scale -notin 50,67,75,85,100 -or
         $Settings.Quality -notin 0,1,2,3 -or
+        $Settings.Language -notin (Get-ScarletLanguages).Keys -or
         $Settings.Display -notin 'Windowed','Borderless' -or
         $Settings.CrtAspect -notin 'Fit','Stretch' -or
         $Settings.VSync -isnot [bool] -or $Settings.StereoFix -isnot [bool] -or
@@ -863,6 +868,70 @@ function New-ScarletCreditSoundPak([string]$GamePak) {
     } finally { $source.Dispose(); $pak.Dispose(); $index.Dispose(); $sha.Dispose() }
 }
 
+# The Export cabinet resets its language to English after engine startup.
+# Build a local text-only overlay from the verified index, leaving the original intact.
+function New-ScarletTextPak([string]$GamePak,[string]$Culture) {
+    Import-ScarletPakReader
+    $source=[ScarletDawnIndexedAudio.PakReader]::new($GamePak)
+    $pak = [IO.BinaryWriter]::new([IO.MemoryStream]::new())
+    $index = [IO.BinaryWriter]::new([IO.MemoryStream]::new())
+    $sha = [Security.Cryptography.SHA1]::Create()
+    try {
+        $exports=[ordered]@{}
+        foreach ($group in 'Advertise','CommonWindow','Equip','Event','GameSubEventsAndRescue','MainGameUI','ModeSelect','NameEntry','NowLoading','Rescue','Result','Telop') {
+            $base="Hodzero/Content/Localization/$group"
+            $exports["$base/en/$group.locres"]=$source.Extract("$base/$Culture/$group.locres")
+        }
+        Write-ScarletPakString $index '../../../'
+        $index.Write([int]$exports.Count)
+        foreach ($name in $exports.Keys) {
+            $data = $exports[$name]
+            $digest = $sha.ComputeHash($data)
+            Write-ScarletPakString $index $name
+            Write-ScarletPakEntry $index $pak.BaseStream.Position $data $digest
+            Write-ScarletPakEntry $pak 0 $data $digest
+            $pak.Write($data)
+        }
+        $indexOffset = $pak.BaseStream.Position
+        $indexData = $index.BaseStream.ToArray()
+        $pak.Write($indexData)
+        $pak.Write([byte]0)
+        $pak.Write([uint32]0x5a6f12e1)
+        $pak.Write([int]4)
+        $pak.Write([long]$indexOffset)
+        $pak.Write([long]$indexData.Length)
+        $pak.Write($sha.ComputeHash($indexData))
+        return ,$pak.BaseStream.ToArray()
+    } finally { $source.Dispose(); $pak.Dispose(); $index.Dispose(); $sha.Dispose() }
+}
+
+function Sync-ScarletText([string]$GamePak,[string]$Language) {
+    $target=Join-Path (Split-Path $GamePak) 'Hodzero-CodexText_P.pak'
+    $culture=(Get-ScarletLanguages)[$Language]
+    $exists=[IO.File]::Exists($target)
+    if (!$exists -and (!$culture -or $culture -eq 'en')) {return}
+    $current=if($exists){Get-ScarletSHA256 $target}
+    $sha=[Security.Cryptography.SHA256]::Create()
+    try {
+        $known=!$exists
+        $requested=$null
+        foreach($code in @($culture,'es','fr','it','pt','tr') | Select-Object -Unique) {
+            if (!$code -or $code -eq 'en') {continue}
+            $bytes=New-ScarletTextPak $GamePak $code
+            $hash=[BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','')
+            if($code -eq $culture){$requested=$bytes}
+            if($current -eq $hash){
+                if($code -eq $culture){return}
+                $known=$true
+            }
+            if($known){break}
+        }
+        if(!$known){throw 'Move the unrecognized Hodzero-CodexText_P.pak out of Paks before changing language.'}
+        if($requested){Set-ScarletBytes $target $requested}
+        elseif($exists){[IO.File]::Delete($target)}
+    }finally{$sha.Dispose()}
+}
+
 function Sync-ScarletCreditSounds([string]$GamePak, [bool]$Mute) {
     $target = Join-Path ([IO.Path]::GetDirectoryName($GamePak)) 'Hodzero-CodexCreditSounds_P.pak'
     if ([IO.File]::Exists($target)) {
@@ -998,6 +1067,7 @@ function New-ScarletStartInfo([string]$Root, $Settings, [string]$ProgramRoot=$Ro
         $stereoEnabled = $false
         $audioWarning = "The stereo sound fix failed: $stereoError"
     }
+    Sync-ScarletText $mainPak $Settings.Language
     Sync-ScarletCreditSounds $mainPak $Settings.MuteCreditSounds
     # UE4's stock DPI curve stops shrinking below 480 lines. Keep the 450-line
     # layout that fits 800 pixels wide, and continue scaling it for a smaller viewport.
@@ -1058,6 +1128,8 @@ function New-ScarletStartInfo([string]$Root, $Settings, [string]$ProgramRoot=$Ro
     $info.EnvironmentVariables['SCARLET_RETICLE_SIZE'] = [string]$Settings.ReticleSize
     $info.EnvironmentVariables['SCARLET_RETICLE_COLOR'] = $Settings.ReticleColor
     $info.Arguments='-launch=pc -NotInstalled -unattended -nosplash {0} -ResX={1} -ResY={2} -UserDir="{3}" -abslog="{4}"' -f $window,$width,$height,$profile,$log
+    $culture=(Get-ScarletLanguages)[$Settings.Language]
+    if ($culture) { $info.Arguments += " -culture=$culture" }
     $info.WorkingDirectory=$game
     $info.UseShellExecute=$false
     $info.CreateNoWindow=$true
