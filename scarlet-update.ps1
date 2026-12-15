@@ -215,7 +215,36 @@ function Receive-HotdUpdateArchive([string]$Url,[string]$Zip,[Diagnostics.Proces
     }
 }
 
+# Ready is consumed by the launcher's dispatcher. Give the launcher its own
+# shutdown interval only after it has acknowledged this specific update.
+function Wait-HotdLauncherExit([Diagnostics.Process]$Owner,[string]$Work,
+                               [int]$AckMs=60000,[int]$ExitMs=60000) {
+    $cancel=Join-Path $Work 'cancel.txt'
+    $apply=Join-Path $Work 'apply.txt'
+    $timer=[Diagnostics.Stopwatch]::StartNew()
+    $acknowledged=$false
+    while (!$Owner.WaitForExit(200)) {
+        if ([IO.File]::Exists($cancel)) { throw [OperationCanceledException]::new('Update cancelled.') }
+        if (!$acknowledged -and [IO.File]::Exists($apply)) {
+            $acknowledged=$true
+            $timer.Restart()
+        }
+        if (!$acknowledged -and $timer.ElapsedMilliseconds -ge $AckMs) {
+            throw 'The launcher did not confirm the update. No game files were changed. Restart the launcher and retry from Updates.'
+        }
+        if ($acknowledged -and $timer.ElapsedMilliseconds -ge $ExitMs) {
+            throw 'The launcher confirmed the update but its process is still running. No game files were changed. Close the launcher before retrying.'
+        }
+    }
+    # The launcher may acknowledge and exit between polls.
+    if ([IO.File]::Exists($cancel) -or ![IO.File]::Exists($apply)) {
+        throw [OperationCanceledException]::new('Update cancelled.')
+    }
+}
+
 function Invoke-HotdUpdateWorker([string]$Request) {
+    $showFailure=$false
+    $message=$null
     if ($env:RECOMPLAUNCHER -eq '1') { throw 'RecompLauncher manages updates for this installation.' }
     $ErrorActionPreference='Stop'
     $job=[IO.File]::ReadAllText($Request) | ConvertFrom-Json
@@ -263,15 +292,8 @@ function Invoke-HotdUpdateWorker([string]$Request) {
         $files=@($files | Where-Object { $_ -ne 'scarlet-version.txt' }) + 'scarlet-version.txt'
         Assert-HotdUpdatePending $owner $cancel
         Set-HotdUpdateStatus $status 'Ready'
+        Wait-HotdLauncherExit $owner $work
         $ready = $true
-        $handoff=[Diagnostics.Stopwatch]::StartNew()
-        while (!$owner.WaitForExit(200)) {
-            if ([IO.File]::Exists($cancel)) { throw [OperationCanceledException]::new('Update cancelled.') }
-            if ($handoff.Elapsed.TotalSeconds -ge 60) { throw 'Close the game menu and retry the update.' }
-        }
-        if ([IO.File]::Exists($cancel) -or ![IO.File]::Exists((Join-Path $work 'apply.txt'))) {
-            throw [OperationCanceledException]::new('Update cancelled.')
-        }
         if (Test-ScarletGameRunning $app) { throw 'Close the running game before updating.' }
         Set-HotdUpdateStatus $status 'Installing the verified launcher files...'
         Install-HotdManagedFiles $bundle $app (Join-Path $work 'backup') $files
@@ -290,13 +312,17 @@ function Invoke-HotdUpdateWorker([string]$Request) {
         } catch [IO.IOException], [UnauthorizedAccessException] { Write-Verbose $_.Exception.Message }
         try { Set-HotdUpdateStatus $status ('Error: '+$message) }
         catch [IO.IOException], [UnauthorizedAccessException] { Write-Verbose $_.Exception.Message }
-        if ($ready) {
-            Add-Type -AssemblyName PresentationFramework
-            [void][Windows.MessageBox]::Show($message,'Scarlet Dawn update','OK','Error')
-        }
+        # Before acknowledgement the existing progress window owns errors.
+        # Never relaunch over a live owner or hold the lock during a dialog.
+        $showFailure=$ready -or [IO.File]::Exists((Join-Path $work 'apply.txt'))
+        $ready=$false
     } finally {
         if ($lock) { $lock.Dispose() }
         if ($owner) { $owner.Dispose() }
+    }
+    if ($showFailure) {
+        Add-Type -AssemblyName PresentationFramework
+        [void][Windows.MessageBox]::Show($message,'Scarlet Dawn update','OK','Error')
     }
     if ($ready -and [IO.File]::Exists((Join-Path $app $game.Launcher))) {
         Start-Process -FilePath (Join-Path $app $game.Launcher) -WorkingDirectory $app -WindowStyle Hidden
