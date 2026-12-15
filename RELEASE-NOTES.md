@@ -1,9 +1,11 @@
-# Scarlet Dawn PC v1.0.20
+# Scarlet Dawn v1.0.21
 
-- Added **CRT image → Stretch** for **640 × 480** and **800 × 600** in **Borderless**. It fills the largest 4:3 area on the current display and keeps the full game image visible.
-- Stretch keeps the low internal render resolution and scales the on-screen aim and shot coordinates to match the output.
-- **Fit** remains the default. Set your CRT to the matching resolution in Windows, then choose that resolution and **Borderless** in **Settings → Graphics**. [Issue #8](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/issues/8)
+This Windows update improves how the launcher hands off a finished update to the installer.
 
-## Update
+- A slow confirmation no longer uses up the time allotted for the launcher to close.
+- Separate messages explain whether confirmation was missing or the launcher process stayed open.
+- The installer releases its lock before displaying an error and avoids opening a second launcher on failure.
 
-In the standalone launcher, open **Updates** and choose **Download and install**. If you use RecompLauncher, update the build there and keep your existing `recompdata` folder. You can also extract the new ZIP, run `Setup.cmd`, and select your existing installation to keep your settings and saves.
+The installer still waits for approval and for the launcher to exit before replacing files. These changes apply to future updates once this version is installed.
+
+Use **Updates > Download and install**. If your current updater stalls, close the launcher and run **Setup.cmd** from a freshly extracted release ZIP with your original game data and existing installation folder.
