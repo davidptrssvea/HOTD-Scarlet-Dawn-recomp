@@ -166,7 +166,8 @@
                         <UniformGrid Columns="2">
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock Text="Frame rate limit"/>
-                                <ComboBox Name="AdvFrameCap" AutomationProperties.Name="Frame rate limit"/>
+                                <ComboBox Name="AdvFrameCap" AutomationProperties.Name="Frame rate limit"
+                                          ToolTip="Try 144 FPS for lower input latency. Unlimited disables frame smoothing. V-Sync can still limit the frame rate."/>
                             </StackPanel>
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock Text="Anti-aliasing"/>

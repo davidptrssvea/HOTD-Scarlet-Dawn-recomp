@@ -22,7 +22,9 @@ function Test-ScarletCrtDisplay($Resolution, $Display) {
 
 function Get-ScarletAdvancedOptions {
     [ordered]@{
-        FrameCap         = [ordered]@{'30'='30 FPS';'45'='45 FPS';'60'='60 FPS'}
+        FrameCap         = [ordered]@{'30'='30 FPS';'45'='45 FPS';'60'='60 FPS (default)'
+            '90'='90 FPS'; '120'='120 FPS'; '144'='144 FPS (low latency)'; '0'='Unlimited (experimental)'
+        }
         AntiAliasing     = [ordered]@{'-1'='Preset';'0'='Off';'2'='Low';'4'='High'}
         Shadows          = [ordered]@{'-1'='Preset';'0'='Off';'1'='Low';'2'='Medium';'3'='High'}
         TextureDetail    = [ordered]@{'-1'='Preset';'0'='Low';'1'='Medium';'2'='High';'3'='Epic'}
@@ -1077,6 +1079,12 @@ function New-ScarletStartInfo([string]$Root, $Settings, [string]$ProgramRoot=$Ro
         'UIScaleCurve=(EditorCurveData=(Keys=((InterpMode=RCIM_Linear,Time=0.0,Value=0.0),(InterpMode=RCIM_Linear,Time=450.0,Value=0.44444444))),ExternalCurve=None)'
     }
     Set-ScarletIni (Join-Path $config 'Engine.ini') ([ordered]@{
+        # MaxFPS=0 alone leaves UE4's frame smoothing limit near 62 FPS.
+        # Set-ScarletIni removes null keys when returning to a fixed cap.
+        '/Script/Engine.Engine'=[ordered]@{
+            bSmoothFrameRate=$(if ($Settings.FrameCap -eq 0) { 'False' })
+            bUseFixedFrameRate=$(if ($Settings.FrameCap -eq 0) { 'False' })
+        }
         'SystemSettings'=$system
         'ConsoleVariables'=[ordered]@{ 't.MaxFPS'=$Settings.FrameCap; 'r.VSync'=[int]$Settings.VSync }
         'Audio'=[ordered]@{ Channels=if ($stereoEnabled) { 2 } }

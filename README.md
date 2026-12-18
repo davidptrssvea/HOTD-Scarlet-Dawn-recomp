@@ -91,7 +91,7 @@ Välj **640 × 480** eller **800 × 600** och **Borderless** i Scarlet Dawn. Anv
 
 Öppna **Settings → Advanced Settings** för att finjustera grafiken. Fältet **Preset** följer den valda grafikkvaliteten. **Reset to preset values** återställer avancerade val. Ändringarna gäller nästa gång du startar spelet.
 
-- **Frame rate limit** har 30, 45 och 60 FPS. Upplösning och renderingsskala finns på huvudsidan för grafik.
+- **Frame rate limit** har 30, 45, 60 (standard), 90, 120, 144 FPS och Unlimited (experimentellt). Prova 144 FPS för låg fördröjning. Unlimited stänger av motorns bildutjämning. V-Sync kan fortfarande begränsa bildfrekvensen. Upplösning och renderingsskala finns på huvudsidan för grafik.
 - **Dynamic shadows**, **Volumetric fog** och **Screen-space reflections** påverkar GPU-belastningen i scener som använder effekterna.
 - **Texture detail** styr texturernas detaljnivå. **Texture pool** styr Unreal Engines budget för strömmade texturer.
 - **Anti-aliasing**, **Ambient occlusion**, **Effects quality**, **Bloom**, **Depth of field** och **Motion blur** kan justeras var för sig.
