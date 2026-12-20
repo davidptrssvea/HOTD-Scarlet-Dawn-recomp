@@ -44,11 +44,11 @@
     },
     {
       "path": "scarlet-menu.ps1",
-      "sha256": "0ede09f4543cfe9ed5a3cdc13dd941090a403013db69d1b5fe7413b3383e1187"
+      "sha256": "47fc918b36742c8264d18c1520cdc8670c27561c794cd79355b2fdcb95945b81"
     },
     {
       "path": "scarlet-menu.xaml",
-      "sha256": "565796c1def5f63a1588218854add24353da2cc6960045743c30e43f2f3163cb"
+      "sha256": "0487eed7925ab7697e98eacb84313d2c72a690a2e6ff1cdee9ed362890c86f0e"
     },
     {
       "path": "scarlet-reticle.h",

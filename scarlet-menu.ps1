@@ -111,6 +111,14 @@ if ($workArea.Width -lt $window.MinWidth -or $workArea.Height -lt $window.MinHei
     $window.MinHeight = [Math]::Min(360,$workArea.Height)
     $window.Width = [Math]::Min($window.Width,$workArea.Width)
     $window.Height = [Math]::Min($window.Height,$workArea.Height)
+    # Compact layout has no title column. Reserve a footer below the main menu.
+    $row = [Windows.Controls.RowDefinition]::new()
+    $row.Height = [Windows.GridLength]::Auto
+    $controls.LauncherGrid.RowDefinitions.Add([Windows.Controls.RowDefinition]::new())
+    $controls.LauncherGrid.RowDefinitions.Add($row)
+    [Windows.Controls.Grid]::SetRow($controls.CoffeeLink, 1)
+    [Windows.Controls.Grid]::SetColumn($controls.CoffeeLink, 1)
+    $controls.CoffeeLink.HorizontalAlignment = 'Center'
     $controls.TitlePanel.Visibility = 'Collapsed'
     $controls.LauncherGrid.ColumnDefinitions[0].Width = [Windows.GridLength]::new(0)
     $controls.LauncherGrid.ColumnDefinitions[1].Width = [Windows.GridLength]::new(1,'Star')
@@ -330,6 +338,13 @@ $controls.Cancel.Add_Click({
 })
 $controls.InputTest.Add_Click({ & $showPage 'Input' })
 $controls.InputBack.Add_Click({ & $showPage 'Main'; [void]$controls.InputTest.Focus() })
+$window.FindName('CoffeeLink').Add_Click({
+    try {
+        $link = [Diagnostics.ProcessStartInfo]::new('https://ko-fi.com/sveakungen')
+        $link.UseShellExecute = $true
+        [void][Diagnostics.Process]::Start($link)
+    } catch { [void][Windows.MessageBox]::Show('Could not open Ko-fi in your browser.', 'Ko-fi') }
+})
 $controls.Quit.Add_Click({ $window.Close() })
 $controls.ApplyPreset.Add_Click({
     $preset = $presets[[string]$controls.Preset.SelectedItem]
