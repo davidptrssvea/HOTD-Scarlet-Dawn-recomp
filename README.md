@@ -1,5 +1,9 @@
 # The House of the Dead · Scarlet Dawn PC
 
+## Support the project
+
+Enjoying Scarlet Dawn? If you'd like to help me keep testing cabinet setups and improving controller support, you can [buy me a coffee on Ko-fi](https://ko-fi.com/sveakungen). Contributions are optional. Thanks for playing and sharing your feedback!
+
 ## Installera
 
 1. Hämta **ScarletDawn-Local-Builder** som ZIP från [GitHub Releases](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases/latest) och packa upp.
