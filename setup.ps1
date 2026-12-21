@@ -280,7 +280,18 @@ try {
             [IO.Directory]::Move($game,$previous)
             $swap=$true
         }
-        [IO.Directory]::Move($stagedGame,$game)
+        # Windows can briefly keep the freshly copied game files open.
+        for ($attempt=0; ; $attempt++) {
+            try {
+                [IO.Directory]::Move($stagedGame,$game)
+                break
+            } catch {
+                $code=$_.Exception.GetBaseException().HResult -band 0xffff
+                if ($code -notin 5,32,33 -or $attempt -ge 30 -or
+                    [IO.Directory]::Exists($game) -or ![IO.Directory]::Exists($stagedGame)) { throw }
+                Start-Sleep -Milliseconds 400
+            }
+        }
     }
     if ($dump -and !$RecompLauncher -and !$Portable) { Set-ScarletFile $record $dump }
     if (!$RecompLauncher) {
