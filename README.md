@@ -208,3 +208,9 @@ In Settings, choose Game language and restart the game. Spanish, French, Italian
 This experimental option uses twelve text resources from your local game data. Some graphics, prompts and voices may stay in their original language. No arcade test menu is required. No game data is included in this download.
 
 Selecting Game default removes the recognized local text overlay on the next launch. If the launcher finds an unknown Hodzero-CodexText_P.pak, move that file outside the Paks folder and retry. The main game PAK stays unchanged.
+
+## Portable installation on Windows
+
+Run **Setup.cmd**, select the extracted game dump and a writable destination, then check **Portable installation**. For unattended setup, pass `-Portable` with `-DumpPath` and `-InstallDir`. Keep the entire installation folder together, including `portable.flag` and `Local`. Start the installed launcher after moving the folder. The portable game library is separate from the Windows library. Use Locate again for games on other drives if their drive letters change.
+
+Setup may use temporary files, logs and build tools on the host computer.
