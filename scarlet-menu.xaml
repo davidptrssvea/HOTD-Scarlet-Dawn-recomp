@@ -158,6 +158,20 @@
                             <TextBlock Grid.Column="2" Text="Player 2" FontWeight="SemiBold"/>
                             <UniformGrid Name="JpacBindings" Grid.Row="1" Grid.ColumnSpan="3" Columns="3"/>
                         </Grid>
+                        <StackPanel Name="MouseBindings" Visibility="Collapsed">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,5,0">
+                                    <TextBlock Text="Right mouse button"/>
+                                    <ComboBox Name="MouseRight" AutomationProperties.Name="Right mouse button"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                                    <TextBlock Text="Middle mouse button"/>
+                                    <ComboBox Name="MouseMiddle" AutomationProperties.Name="Middle mouse button"/>
+                                </StackPanel>
+                            </Grid>
+                            <CheckBox Name="MouseReloadR" Content="Press R to reload"/>
+                        </StackPanel>
                         <StackPanel Name="GamepadPanel" Visibility="Collapsed">
                             <TextBlock Text="Gamepad aim speed"/>
                             <ComboBox Name="GamepadSensitivity" AutomationProperties.Name="Gamepad aim speed"/>

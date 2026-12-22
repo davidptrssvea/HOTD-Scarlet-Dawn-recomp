@@ -23,6 +23,9 @@ jobs:
       - name: Test credit settings and migration
         shell: powershell
         run: ./.release/test_credit_settings.ps1
+      - name: Test mouse bindings and legacy settings
+        shell: powershell
+        run: ./.release/test_mouse_bindings.ps1
       - name: Validate the builder package
         shell: powershell
         run: |

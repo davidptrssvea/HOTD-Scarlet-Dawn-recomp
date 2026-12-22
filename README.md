@@ -128,7 +128,8 @@ If the error persists, share your launcher version, the full error, the original
 ## Spelstyrning
 
 - Tryck **1** eller **Enter** för att starta som spelare 1.
-- Sikta med musen och skjut med vänster musknapp. Höger musknapp växlar mellan tillgängliga vapen.
+- Sikta med musen och skjut med vänster musknapp. Som standard växlar höger musknapp vapen. Under **Settings → Controls → Mouse** kan du välja **Reload** på höger musknapp, **Switch weapon** på mittenknappen och aktivera **Press R to reload**. Ändringarna gäller nästa gång spelet startas. **Game default** använder spelets befintliga bindningar.
+- **Mouse bindings:** In **Settings → Controls**, select **Mouse**. Set **Right mouse button** to **Reload** and **Middle mouse button** to **Switch weapon**. Enable **Press R to reload** for keyboard reload. Save and restart the game. Lightgun settings are independent.
 - **Input Test** visar pekarrörelser och knapptryck i Windows. En ljuspistol i musläge använder samma pekaringång. Fysisk kalibrering återstår.
 
 Menyerna räknar om pekarens position till den plats rutorna använder i sitt UI. Startaren skapar en verifierad, lokalt korrigerad spelkopia för detta. Den tidigare ljudpatchen kan fortfarande väljas i menyn.

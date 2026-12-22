@@ -112,6 +112,7 @@ function Get-ScarletSHA256([string]$Path) {
 
 function Get-ScarletSettings([string]$Root) {
     $settings = @{ Resolution='1280x720'; Scale=75; Quality=0; Language='Game default'; Display='Windowed'; CrtAspect='Fit'; VSync=$false; StereoFix=([IO.File]::Exists((Join-Path $Root ('Local/Audio/'+$ScarletStereoName))) -and [IO.File]::Exists((Join-Path $Root 'Local/Audio/NewProject.stereo.acf')))
+        MouseRight='Default'; MouseMiddle='Default'; MouseReloadR=$false
         InputMode='Mouse'; Gun1='auto'; Gun2='disabled'; BorderWidth=50; OffscreenReload=$true
         SindenSwitchWeaponOnReload=$false; MuteCreditSounds=$false; CreditMode='FreePlay'; CreditBudget=3
         ReticleStyle='Original'; ReticleSize=2; ReticleColor='White'; GamepadSensitivity=100
@@ -155,6 +156,8 @@ function Assert-ScarletSettings($Settings) {
         $Settings.GamepadSensitivity -notin 50,75,100,125,150,175 -or
         $Settings.ReticleStyle -notin (Get-ScarletReticleStyles).Keys -or
         $Settings.ReticleColor -notin (Get-ScarletReticleColors).Keys -or $Settings.ReticleSize -notin 1,2,3 -or
+        $Settings.MouseRight -notin 'Default','Reload','Weapon','None' -or
+        $Settings.MouseMiddle -notin 'Default','Reload','Weapon','None' -or $Settings.MouseReloadR -isnot [bool] -or
         $Settings.BorderWidth -notin 0,25,50,75,100 -or $Settings.OffscreenReload -isnot [bool] -or
         $Settings.SindenSwitchWeaponOnReload -isnot [bool] -or $Settings.MuteCreditSounds -isnot [bool] -or
         $Settings.CreditMode -notin 'FreePlay','Manual','Budget' -or
@@ -1123,6 +1126,9 @@ function New-ScarletStartInfo([string]$Root, $Settings, [string]$ProgramRoot=$Ro
     }
     $info.EnvironmentVariables['SCARLET_CREDIT_BUDGET'] = [string]$Settings.CreditBudget
     $info.EnvironmentVariables['SCARLET_GUN_MODE'] = $Settings.InputMode
+    $info.EnvironmentVariables['SCARLET_MOUSE_RIGHT'] = $Settings.MouseRight
+    $info.EnvironmentVariables['SCARLET_MOUSE_MIDDLE'] = $Settings.MouseMiddle
+    $info.EnvironmentVariables['SCARLET_MOUSE_R'] = if ($Settings.MouseReloadR) { 'Reload' } else { 'Default' }
     if ($Settings.InputMode -eq 'Jpac') {
         $info.EnvironmentVariables['SCARLET_JPAC_KEYS'] = ((Get-ScarletJpacDefaults).Keys | ForEach-Object { $Settings.JpacKeys[$_] }) -join ','
     }

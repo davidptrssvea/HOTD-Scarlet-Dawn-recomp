@@ -33,6 +33,19 @@ static struct Event {
 } events[64];
 static unsigned eventCount;
 static bool clearButtons, initialized, gunMode, rawMode, gamepadMode, jpacMode, reloadEnabled, switchWeaponOnReload;
+enum MouseAction { MOUSE_NATIVE, MOUSE_RELOAD, MOUSE_WEAPON, MOUSE_DISABLED };
+static enum MouseAction mouseRight, mouseMiddle;
+static bool mouseReloadKey;
+static enum MouseAction mouseBinding(const wchar_t *name)
+{
+    wchar_t text[16];
+    DWORD len=GetEnvironmentVariableW(name,text,ARRAYSIZE(text));
+    if (!len || len>=ARRAYSIZE(text)) return MOUSE_NATIVE;
+    if (!_wcsicmp(text,L"Reload")) return MOUSE_RELOAD;
+    if (!_wcsicmp(text,L"Weapon")) return MOUSE_WEAPON;
+    if (!_wcsicmp(text,L"None")) return MOUSE_DISABLED;
+    return MOUSE_NATIVE;
+}
 static unsigned borderWidth;
 static HWND gameWindow, borderWindow;
 static HWND crtFrame;
@@ -752,6 +765,25 @@ static LRESULT CALLBACK gameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT
         LOWORD(lp)==crtImage.right-crtImage.left && HIWORD(lp)==crtImage.bottom-crtImage.top)
         lp=MAKELPARAM(crtWidth,crtRenderHeight());
     if (!gunMode) {
+        enum MouseAction binding=MOUSE_NATIVE;
+        bool down=false;
+        if (msg>=WM_RBUTTONDOWN && msg<=WM_RBUTTONDBLCLK) {
+            binding=mouseRight;
+            down=msg!=WM_RBUTTONUP;
+        } else if (msg>=WM_MBUTTONDOWN && msg<=WM_MBUTTONDBLCLK) {
+            binding=mouseMiddle;
+            down=msg!=WM_MBUTTONUP;
+        } else if (mouseReloadKey && wp=='R' && (msg==WM_KEYDOWN || msg==WM_KEYUP)) {
+            binding=MOUSE_RELOAD;
+            down=msg==WM_KEYDOWN && !(lp & (1L<<30));
+        }
+        if (binding!=MOUSE_NATIVE) {
+            if (down && !pauseWindow && GetForegroundWindow()==hwnd) {
+                if (binding==MOUSE_RELOAD) emit(0,SCREEN_OUT);
+                if (binding==MOUSE_WEAPON) emit(0,SELECT_DOWN);
+            }
+            return 0;
+        }
         if (crtStretching() && (msg==WM_MOUSEMOVE || pointerMessage(msg))) {
             const POINT point=crtToRender((POINT){GET_X_LPARAM(lp),GET_Y_LPARAM(lp)});
             lp=MAKELPARAM(point.x,point.y);
@@ -898,6 +930,11 @@ static void readEnvironment(void)
     jpacMode = !wcscmp(value,L"Jpac") && readJpacKeys();
     const bool sinden = !wcscmp(value,L"Sinden");
     gunMode = rawMode || sinden || gamepadMode || jpacMode;
+    if (!wcscmp(value,L"Mouse")) {
+        mouseRight=mouseBinding(L"SCARLET_MOUSE_RIGHT");
+        mouseMiddle=mouseBinding(L"SCARLET_MOUSE_MIDDLE");
+        mouseReloadKey=mouseBinding(L"SCARLET_MOUSE_R")==MOUSE_RELOAD;
+    }
     configureReticle();
     if (gamepadMode || jpacMode) {
         LARGE_INTEGER frequency;
@@ -1260,6 +1297,14 @@ __declspec(dllexport) void ScarletLightgunTick(void *controller)
     updateCrtLayout();
     if (pauseWindow || beginPause(controller)) return;
     if (!gunMode) {
+        /* Native mouse still owns UE aim and trigger. Pulse only remapped actions. */
+        for (unsigned i=0; i<eventCount; ++i) {
+            enum GunEvent kind=events[i].kind;
+            if (kind!=SCREEN_OUT && kind!=SELECT_DOWN) continue;
+            callGame(controller,0,kind);
+            callGame(controller,0,kind==SCREEN_OUT ? SCREEN_IN : SELECT_UP);
+        }
+        eventCount=0;
         updateReticles(controller);
         return;
     }

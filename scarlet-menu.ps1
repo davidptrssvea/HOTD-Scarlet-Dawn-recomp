@@ -158,6 +158,9 @@ $selectCombo = {
         if ($item.Tag -eq $Code) { $Control.SelectedItem=$item; return }
     }
 }
+$mouseActions = @(@{Code='Reload';Label='Reload'}, @{Code='Weapon';Label='Switch weapon'}, @{Code='None';Label='Disabled'})
+& $fillCombo $controls.MouseRight (@(@{Code='Default';Label='Game default'}) + $mouseActions)
+& $fillCombo $controls.MouseMiddle (@(@{Code='Default';Label='Game default'}) + $mouseActions)
 $inputModes = [ordered]@{ Mouse='Mouse'; Gamepad='Gamepad (XInput)'; Sinden='Sinden (Windows mouse)'; RawInput='Lightgun (Raw Input)'; Jpac='J-PAC (2 players)' }
 & $fillCombo $controls.InputMode @($inputModes.Keys | ForEach-Object { @{Code=$_;Label=$inputModes[$_]} })
 $jpacActions = Get-ScarletJpacActions
@@ -260,6 +263,7 @@ $loadGunDevices = {
 }
 $controls.InputMode.Add_SelectionChanged({
     $mode=$controls.InputMode.SelectedItem.Tag
+    $controls.MouseBindings.Visibility=if ($mode -eq 'Mouse') { 'Visible' } else { 'Collapsed' }
     $controls.GunPanel.Visibility=if ($mode -eq 'RawInput') { 'Visible' } else { 'Collapsed' }
     $controls.LightgunPanel.Visibility=if ($mode -in 'Sinden','RawInput') { 'Visible' } else { 'Collapsed' }
     $controls.GamepadPanel.Visibility=if ($mode -eq 'Gamepad') { 'Visible' } else { 'Collapsed' }
@@ -300,6 +304,9 @@ $loadSettings = {
     foreach ($binding in $jpacCombos.Keys) { & $selectCombo $jpacCombos[$binding] $settings.JpacKeys[$binding] }
     & $selectCombo $controls.GamepadSensitivity $settings.GamepadSensitivity
     & $selectCombo $controls.BorderWidth ([int]$settings.BorderWidth)
+    & $selectCombo $controls.MouseRight $settings.MouseRight
+    & $selectCombo $controls.MouseMiddle $settings.MouseMiddle
+    $controls.MouseReloadR.IsChecked=$settings.MouseReloadR
     $controls.OffscreenReload.IsChecked=$settings.OffscreenReload
     $controls.SindenSwitchWeaponOnReload.IsChecked=$settings.SindenSwitchWeaponOnReload
     & $selectCombo $controls.ReticleSize $settings.ReticleSize
@@ -370,6 +377,9 @@ $controls.Save.Add_Click({
             InputMode=[string]$controls.InputMode.SelectedItem.Tag
             GamepadSensitivity=[int]$controls.GamepadSensitivity.SelectedItem.Tag
             BorderWidth=[int]$controls.BorderWidth.SelectedItem.Tag
+            MouseRight=$controls.MouseRight.SelectedItem.Tag
+            MouseMiddle=$controls.MouseMiddle.SelectedItem.Tag
+            MouseReloadR=[bool]$controls.MouseReloadR.IsChecked
             OffscreenReload=[bool]$controls.OffscreenReload.IsChecked
             SindenSwitchWeaponOnReload=[bool]$controls.SindenSwitchWeaponOnReload.IsChecked
             Gun1=[string]$controls.Gun1.SelectedItem.Tag

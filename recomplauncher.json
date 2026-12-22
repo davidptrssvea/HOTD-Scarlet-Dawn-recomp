@@ -130,6 +130,43 @@
       ]
     },
     {
+      "id": "mouseright",
+      "label": "Right mouse button",
+      "help": "Mouse mode only.",
+      "group": "Controls",
+      "defaults": {"MouseRight": "\"Default\""},
+      "choices": [
+        {"label": "Game default", "set": {"MouseRight": "\"Default\""}},
+        {"label": "Reload", "set": {"MouseRight": "\"Reload\""}},
+        {"label": "Switch weapon", "set": {"MouseRight": "\"Weapon\""}},
+        {"label": "Disabled", "set": {"MouseRight": "\"None\""}}
+      ]
+    },
+    {
+      "id": "mousemiddle",
+      "label": "Middle mouse button",
+      "help": "Mouse mode only.",
+      "group": "Controls",
+      "defaults": {"MouseMiddle": "\"Default\""},
+      "choices": [
+        {"label": "Game default", "set": {"MouseMiddle": "\"Default\""}},
+        {"label": "Reload", "set": {"MouseMiddle": "\"Reload\""}},
+        {"label": "Switch weapon", "set": {"MouseMiddle": "\"Weapon\""}},
+        {"label": "Disabled", "set": {"MouseMiddle": "\"None\""}}
+      ]
+    },
+    {
+      "id": "mousereloadr",
+      "label": "Press R to reload",
+      "help": "Mouse mode only.",
+      "group": "Controls",
+      "defaults": {"MouseReloadR": "false"},
+      "choices": [
+        {"label": "Off", "set": {"MouseReloadR": "false"}},
+        {"label": "On", "set": {"MouseReloadR": "true"}}
+      ]
+    },
+    {
       "id": "reload",
       "label": "Off-screen reload",
       "help": "Used in Sinden and Raw Input lightgun modes.",
