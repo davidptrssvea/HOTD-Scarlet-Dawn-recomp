@@ -1,7 +1,11 @@
-# Scarlet Dawn v1.0.27
+# Scarlet Dawn v1.0.28
 
-Choose **Artwork** on the launcher home screen to use your own background. You can restore the built-in image without changing your game settings.
+The launcher and settings now share a centered, regular window. You can bring other apps in front of it. Your in-game display mode stays independent.
 
-Existing users can use the built-in updater. For a fresh install, extract the Local Builder ZIP and run **Setup.cmd**.
+Use **Artwork** on the home screen to change the launcher background. You can also choose and reset a separate settings image. Restoring the default artwork keeps your gameplay settings.
+
+The mouse button assignments and optional R-key reload remain available.
+
+Update from the launcher or extract the Local Builder ZIP and run **Setup.cmd**.
 
 Game files are not included.
