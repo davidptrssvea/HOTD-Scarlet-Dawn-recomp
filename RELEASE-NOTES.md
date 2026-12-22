@@ -1,12 +1,7 @@
-# Scarlet Dawn v1.0.26
+# Scarlet Dawn v1.0.27
 
-Mouse players can now reload manually without switching to lightgun mode.
+Choose **Artwork** on the launcher home screen to use your own background. You can restore the built-in image without changing your game settings.
 
-1. Open Settings → Controls and select Mouse.
-2. Set Right mouse button to Reload and Middle mouse button to Switch weapon.
-3. Enable Press R to reload if you also want a keyboard shortcut.
-4. Save and restart the game.
+Existing users can use the built-in updater. For a fresh install, extract the Local Builder ZIP and run **Setup.cmd**.
 
-Both mouse buttons can also be disabled or left on Game default. Existing installations keep their current controls until you change them. These options are also available in RecompLauncher under Game Settings.
-
-Use the built-in updater to keep your settings and saves. No game files are included.
+Game files are not included.
