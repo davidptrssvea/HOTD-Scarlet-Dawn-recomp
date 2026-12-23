@@ -125,8 +125,17 @@ $game=Join-Path $InstallDir 'Game'
 $local=Join-Path $InstallDir 'Local'
 $dump=$null
 $expected=([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'scarlet-aim-patch.json')) | ConvertFrom-Json).SourceSHA256
+function Assert-ScarletPhysics([string]$Root) {
+    $relative='Engine/Binaries/ThirdParty/PhysX/Win64/VS2015/PxFoundation_x64.dll'
+    $file=Join-Path $Root $relative
+    if (![IO.File]::Exists($file) -or [IO.FileInfo]::new($file).Length -eq 0) {
+        throw "PxFoundation_x64.dll is missing or empty at $file. Select a complete extracted Export dump including Engine/Binaries."
+    }
+}
+
 function Confirm-ScarletSetupDump([string]$Path) {
     $source=Resolve-ScarletDumpPath $Path
+    Assert-ScarletPhysics $source
     if ((Get-ScarletSHA256 (Join-Path $source $exe)) -ne $expected) {
         throw 'Select an extracted Scarlet Dawn Export dump with the supported Windows executable.'
     }
@@ -270,6 +279,7 @@ try {
         foreach ($folder in 'Engine/Binaries','Hodzero/Content/Hodzero_V1') {
             Copy-ScarletDirectory (Join-Path $dump $folder) (Join-Path $stagedGame $folder)
         }
+        Assert-ScarletPhysics $stagedGame
         foreach ($file in $exe,$pak) {
             $to=Join-Path $stagedGame $file
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))

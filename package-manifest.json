@@ -12,7 +12,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "01e7e750dd9b13f744fa9c5bd3b3d9b4926214d7ea1ea7d5d3cfa904042671e0"
+      "sha256": "02008f533f1139921cda88ea9968b29db2ee5064019a8cc177e915a17e9c1f02"
     },
     {
       "path": "RELEASE-NOTES.md",
@@ -20,7 +20,7 @@
     },
     {
       "path": "ScarletLightgun.dll",
-      "sha256": "1bd1a0f82bdf0ffb71b9706f38e823d7cd58fd451b1dee56937e194da36806bd"
+      "sha256": "8c1d05e00641f11da7bc5cc4a38430d94e58ee87817d04b4ab6a0dcf65cf077d"
     },
     {
       "path": "build-scarlet-lightgun-patch.py",
@@ -36,19 +36,19 @@
     },
     {
       "path": "scarlet-lightgun-patch.json",
-      "sha256": "232d5b2e059edb49a304a8236aeffc9e7476d87b5bc87ce2a5b39c29eccfa2ee"
+      "sha256": "f96543baa966416de705368a2aaea7869b1f64bcf3fc7a1802ef5afc321b3b9a"
     },
     {
       "path": "scarlet-lightgun.c",
-      "sha256": "6c7b9c535c5a8c1c421267527a3c835df202e89d667d8981b061b433d8725460"
+      "sha256": "4887b66838114d2e631b56cfc54ff077453862af29eb2aec4bac042381752561"
     },
     {
       "path": "scarlet-menu.ps1",
-      "sha256": "7b48e9930d82eed15d7ba10b94e73795e426d9bb29126d86882ee0c8db3e44c4"
+      "sha256": "2045e23fce4bb87e8d5e79c6b47316c45308fd3aa55dcf806f9d624d2b5f9a5f"
     },
     {
       "path": "scarlet-menu.xaml",
-      "sha256": "54cb1e90c53d81c42b12a58c868e5ff271b383d646b9f9d24ad0f01896bc57bf"
+      "sha256": "e8deac2ad4682b739c5f84fc81228a92704f59b032aa5c98a1021d42d5fa54af"
     },
     {
       "path": "scarlet-reticle.h",
@@ -56,7 +56,7 @@
     },
     {
       "path": "scarlet-settings.ps1",
-      "sha256": "84e3bcbbe1f9342f26135565df6a3ed07bf75369185e7e5e8ea9dbf90cf0e596"
+      "sha256": "9b46be65c23edec3b547c54f1a06dfae99d719c1c5597fd60c3053619e46ffbb"
     },
     {
       "path": "scarlet-update.ps1",

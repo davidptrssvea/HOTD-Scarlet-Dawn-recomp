@@ -66,6 +66,7 @@ static struct Gamepad {
 } gamepads[2] = {{.index=XUSER_MAX_COUNT}, {.index=XUSER_MAX_COUNT}};
 static LONGLONG gamepadTick, gamepadFrequency;
 static ULONGLONG nextGamepadScan;
+static bool invertAimY[2];
 static unsigned cursorHideCalls, gamepadSensitivity = 100;
 static bool pauseRequested;
 static HWND pauseWindow;
@@ -310,7 +311,10 @@ static void releaseGamepadCursor(void)
 
 static void updateGamepadCursor(bool foreground)
 {
-    if (!gamepadMode && !jpacMode) return;
+    if (!gamepadMode && !jpacMode && !hideNativeCursor) {
+        releaseGamepadCursor();
+        return;
+    }
     POINT point;
     RECT client;
     if (!foreground || pauseWindow || IsIconic(gameWindow) ||
@@ -484,7 +488,7 @@ static void applyGamepad(unsigned player, const XINPUT_GAMEPAD *input, const REC
         const double strength = (fmin(length,32767.0) - deadzone) / (32767.0 - deadzone);
         const double distance = 0.016 * gamepadSensitivity * client->bottom * elapsed * strength * strength;
         pad->x += x / length * distance;
-        pad->y -= y / length * distance;
+        pad->y += (invertAimY[player] ? y : -y) / length * distance;
     }
     pad->x = fmax(0, fmin(pad->x, client->right - 1));
     pad->y = fmax(0, fmin(pad->y, client->bottom - 1));
@@ -936,6 +940,8 @@ static void readEnvironment(void)
         mouseReloadKey=mouseBinding(L"SCARLET_MOUSE_R")==MOUSE_RELOAD;
     }
     configureReticle();
+    invertAimY[0] = gamepadMode && GetEnvironmentVariableW(L"SCARLET_INVERT_Y_P1",value,ARRAYSIZE(value))==1 && value[0]==L'1';
+    invertAimY[1] = gamepadMode && GetEnvironmentVariableW(L"SCARLET_INVERT_Y_P2",value,ARRAYSIZE(value))==1 && value[0]==L'1';
     if (gamepadMode || jpacMode) {
         LARGE_INTEGER frequency;
         if (QueryPerformanceFrequency(&frequency)) gamepadFrequency = frequency.QuadPart;
@@ -1133,6 +1139,10 @@ static void applyPauseSettings(void)
     if ((gamepadMode || jpacMode) && reticleStyle == RETICLE_ORIGINAL) reticleStyle = RETICLE_RING_DOT;
     if (size >= 1 && size <= 3) reticleSize = (int)size;
     setReticleColor(color);
+    if (gamepadMode) {
+        invertAimY[0]=GetPrivateProfileIntW(section,L"InvertY1",invertAimY[0],pauseResult)==1;
+        invertAimY[1]=GetPrivateProfileIntW(section,L"InvertY2",invertAimY[1],pauseResult)==1;
+    }
     if (speed >= 50 && speed <= 175) gamepadSensitivity = speed;
     for (unsigned p=0; p<2; ++p)
         if (reticleSprites[p].window) InvalidateRect(reticleSprites[p].window,NULL,FALSE);
@@ -1141,7 +1151,7 @@ static void applyPauseSettings(void)
 
 static void resumeGame(HWND menu)
 {
-    if (pauseSettings || !setPaused(pauseContext,false)) return;
+    if (pauseSettings || !pauseContext || menu!=pauseWindow || !setPaused(pauseContext,false)) return;
     DestroyWindow(menu);
     SetForegroundWindow(gameWindow);
     SetFocus(gameWindow);
@@ -1247,22 +1257,26 @@ static bool beginPause(void *controller)
 
 static void updateReticles(void *controller)
 {
-    if (reticleStyle==RETICLE_ORIGINAL) return;
+    if (reticleStyle==RETICLE_ORIGINAL) {
+        if (!gamepadMode && !jpacMode) releaseGamepadCursor();
+        return;
+    }
     RECT client;
     const uint8_t *appData=*(const uint8_t **)(imageBase+0x3087750);
     if (!appData || GetForegroundWindow()!=gameWindow || IsIconic(gameWindow) ||
         !GetClientRect(gameWindow,&client)) {
         clearReticles();
+        releaseGamepadCursor();
         return;
     }
     POINT cursor={0,0};
     bool cursorInClient=GetCursorPos(&cursor) && ScreenToClient(gameWindow,&cursor) && PtInRect(&client,cursor);
     bool wasHidden=hideNativeCursor;
     hideNativeCursor=cursorInClient && (gamepadMode || jpacMode || appData[0x231]!=0 || (rawMode && appData[0x232]!=0));
-    if (hideNativeCursor) {
-        CURSORINFO info={.cbSize=sizeof info};
-        if (GetCursorInfo(&info) && (info.flags & CURSOR_SHOWING)) SetCursor(NULL);
-    } else if (wasHidden && cursorInClient) {
+    // UE can set a cross cursor again after WM_SETCURSOR. Balance ShowCursor
+    // calls across focus changes just as for XInput, leaving menus usable.
+    if (!gamepadMode && !jpacMode) updateGamepadCursor(true);
+    if (!hideNativeCursor && wasHidden && cursorInClient) {
         SetCursor(LoadCursor(NULL,IDC_ARROW));
     }
     POINT origin={0,0};
@@ -1295,7 +1309,13 @@ __declspec(dllexport) void ScarletLightgunTick(void *controller)
     if (!gameWindow) EnumThreadWindows(GetCurrentThreadId(),findWindow,0);
     if (!gameWindow) return;
     updateCrtLayout();
-    if (pauseWindow || beginPause(controller)) return;
+    // A map transition can replace the controller while the menu stays open.
+    // Keep Resume tied to the current world, even while normal input is paused.
+    if (pauseWindow) {
+        pauseContext=controller;
+        return;
+    }
+    if (beginPause(controller)) return;
     if (!gunMode) {
         /* Native mouse still owns UE aim and trigger. Pulse only remapped actions. */
         for (unsigned i=0; i<eventCount; ++i) {
@@ -1310,7 +1330,7 @@ __declspec(dllexport) void ScarletLightgunTick(void *controller)
     }
 
     const bool foreground = GetForegroundWindow() == gameWindow;
-    updateGamepadCursor(foreground);
+    if (gamepadMode || jpacMode) updateGamepadCursor(foreground);
     if (!rawMode && !gamepadMode && !jpacMode && foreground) {
         POINT point;
         if (GetCursorPos(&point) && ScreenToClient(gameWindow,&point)) aim(0,crtToRender(point));

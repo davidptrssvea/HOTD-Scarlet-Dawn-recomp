@@ -297,6 +297,8 @@ $loadSettings = {
     $controls.Language.SelectedItem=$settings.Language
     $controls.Display.SelectedItem=$settings.Display
     $controls.CrtAspect.SelectedItem=$settings.CrtAspect
+    $controls.InvertY1.IsChecked=$settings.InvertY1
+    $controls.InvertY2.IsChecked=$settings.InvertY2
     $controls.VSync.IsChecked=$settings.VSync
     $controls.AudioFix.IsChecked=$settings.StereoFix
     $controls.MuteCreditSounds.IsChecked=$settings.MuteCreditSounds
@@ -371,6 +373,8 @@ $controls.Save.Add_Click({
             Language=[string]$controls.Language.SelectedItem
             Display=[string]$controls.Display.SelectedItem
             CrtAspect=[string]$controls.CrtAspect.SelectedItem
+            InvertY1=[bool]$controls.InvertY1.IsChecked
+            InvertY2=[bool]$controls.InvertY2.IsChecked
             VSync=[bool]$controls.VSync.IsChecked
             StereoFix=[bool]$controls.AudioFix.IsChecked
             MuteCreditSounds=[bool]$controls.MuteCreditSounds.IsChecked
@@ -399,7 +403,8 @@ $controls.Save.Add_Click({
             $style=[array]::IndexOf(@((Get-ScarletReticleStyles).Keys),$next.ReticleStyle)
             $color=[array]::IndexOf(@((Get-ScarletReticleColors).Keys),$next.ReticleColor)
             Set-ScarletFile (Join-Path $root "Local/.pause-controls-$PauseSession.ini") (@('[Controls]',"Style=$style",
-                "Color=$color","Size=$($next.ReticleSize)","Sensitivity=$($next.GamepadSensitivity)") -join "`r`n")
+                "Color=$color","Size=$($next.ReticleSize)","Sensitivity=$($next.GamepadSensitivity)",
+                "InvertY1=$([int]$next.InvertY1)","InvertY2=$([int]$next.InvertY2)") -join "`r`n")
             $window.Close()
             return
         }
