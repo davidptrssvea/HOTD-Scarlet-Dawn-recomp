@@ -8,11 +8,13 @@ src = Path(__file__).resolve().parent
 app = src/'dist/Scarlet Dawn Online'
 out = src.parent/'dist'
 out.mkdir(exist_ok=True)
-target = out/'ScarletDawn-Online-v1.0.28-beta.1.zip'
+target = out/'ScarletDawn-Online-v1.0.28-beta.2.zip'
 base = Path(sys.prefix)/'Lib/site-packages'
 files = {
     'Scarlet Dawn Online.exe': app/'Scarlet Dawn Online.exe',
     'ScarletLightgun.dll': src/'ScarletLightgun.dll',
+    'ScarletAudio.dll': src/'ScarletAudio.dll',
+    'licenses/Opus.txt': src/'build/opus/COPYING',
     'README.md': src/'README.md',
     'licenses/Python.txt': Path(sys.base_prefix)/'LICENSE.txt',
     'licenses/iroh-MIT.txt': base/'iroh-2.0.0.dist-info/licenses/LICENSE-MIT',
@@ -43,5 +45,5 @@ with zipfile.ZipFile(target) as archive:
         if archive.read(prefix+name)!=path.read_bytes():
             raise ValueError(name)
 digest = hashlib.sha256(target.read_bytes()).hexdigest()
-(out/'ScarletDawn-Online-SHA256.txt').write_text(f'{digest}  {target.name}\n',encoding='ascii')
+(out/'ScarletDawn-Online-v1.0.28-beta.2-SHA256.txt').write_text(f'{digest}  {target.name}\n',encoding='ascii')
 print(target.name,len(files),'entries',target.stat().st_size,'bytes',digest)

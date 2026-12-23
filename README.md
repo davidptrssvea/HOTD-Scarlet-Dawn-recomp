@@ -1,6 +1,6 @@
 # The House of the Dead · Scarlet Dawn PC
 
-**Online Co-op Beta 01** | [Separate Windows download](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases/tag/mp-v1.0.28-beta.1) | [Setup and controls](multiplayer/README.md)
+**Online Co-op Beta 02** | [Separate Windows download](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases/tag/mp-v1.0.28-beta.2) | [Setup and controls](multiplayer/README.md)
 
 ## Support the project
 

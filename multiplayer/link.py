@@ -1,11 +1,12 @@
 """The host sends the game camera. Only P2 commands and frame receipts come back."""
 import asyncio as a
 import struct
+from sound import optional_audio
 import time
 from game import W,H,MAX_FRAME,decode,encode
 from transport import iroh,ALPN,connect,handshake,invite,parse,LobbyError
 
-VERSION=b'SD-host-v1.0.28-beta.1'
+VERSION=b'SD-host-v1.0.28-beta.2'
 FRAME=struct.Struct('<II')
 GUN=struct.Struct('<II')
 def valid_input(word):
@@ -109,6 +110,6 @@ async def session(ui,game=None,code='',version=VERSION):
                     route=next(('Relay' if p.is_relay else 'Direct' for p in conn.paths() if p.is_selected),'Connecting')
                     ui.stats(route,conn.rtt())
                     await a.sleep(1)
-            await race(stats(),host_loop(game,stream,ui) if host else client_loop(stream,ui))
+            await race(stats(),optional_audio(conn,game,ui),host_loop(game,stream,ui) if host else client_loop(stream,ui))
         finally:conn.close(0,b'End')
     finally:await a.wait_for(ep.close(),8)

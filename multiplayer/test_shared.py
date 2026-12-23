@@ -58,7 +58,9 @@ def exercise(source,report):
         w.report_callback_exception=failed
         p1=online.App(w)
         p2=online.App(tk.Toplevel(w))
-        for app in (p1,p2):app.path.set(str(source))
+        for app in (p1,p2):
+            app.path.set(str(source))
+            app.volume.set(0)
         secret=[]
         p1.win.clipboard_clear=secret.clear
         p1.win.clipboard_append=secret.append
@@ -108,11 +110,14 @@ def exercise(source,report):
                     if stage and now()-stage>148:break
                 if now()>=next_info:
                     print('elapsed',round(now()),'verified',checked,'Stage 0',bool(stage),'damage',log.count('AddDamageLogCount'),'events',
-                        [opened[0].read(i) for i in range(10,16)] if opened else [],p1.status.get(),flush=True)
+                        [opened[0].read(i) for i in range(10,16)] if opened else [],p1.status.get(),p2.room.played if p2.room else 0,p2.sound_label.get(),flush=True)
                     next_info=now()+15
                 time.sleep(.007)
             assert len(opened)==1 and ad and stage and checked>550
             assert p2.photo.width()>400 and p2.shown>400
+            assert p2.room.volume==0
+            print('Muted audio blocks accepted by output',p2.room.played,flush=True)
+            assert p2.room.played>1000, (p1.sound_label.get(),p2.sound_label.get())
             assert len(cache)<=3
             assert 'AddDamageLogCount' in log and 'P2 GameTime' in log
             assert 'SL_Stage0A_ENEMY' in log or 'SL_Stage0B_ENEMY' in log

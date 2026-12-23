@@ -1,5 +1,6 @@
 sd-online.c
 ScarletLightgun.dll
+ScarletAudio.dll
 build/
 dist/
 *.spec

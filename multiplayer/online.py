@@ -28,7 +28,11 @@ class Room:
         self.stop=threading.Event()
         self.game=None
         self.sent_count=0
+        self.volume=70
+        self.played=0
+        self.share_audio=True
         self.received=0
+    def sound(self,value):self.events.put(("audio",value))
     def p1(self,g):return g.read(4)
     def p2(self):return self.word
     def sent(self,n,data):self.sent_count=n
@@ -95,7 +99,7 @@ class Room:
 class App:
     def __init__(self,window):
         self.win=window
-        window.title('Scarlet Dawn   /   Online Co-op    •    Preview 01')
+        window.title('Scarlet Dawn   /   Online Co-op    •    Preview 02')
         window.configure(bg=BG)
         window.resizable(False,False)
         self.room=None
@@ -113,7 +117,7 @@ class App:
             item=tk.Label(box,text=text,fg=color,bg=BG,font=('Segoe UI',size),anchor='w',justify='left',**kwargs)
             item.pack(fill='x',pady=3)
             return item
-        label('HOUSE OF THE DEAD     /     ONLINE CO-OP     •     PREVIEW 01',10,'#ff7384')
+        label('HOUSE OF THE DEAD     /     ONLINE CO-OP     •     PREVIEW 02',10,'#ff7384')
         label('Scarlet Dawn',23,INK)
         label('One shared game   •   Two players   •   Windows x64')
         row=tk.Frame(box,bg=BG);row.pack(fill='x',pady=(15,10))
@@ -124,7 +128,19 @@ class App:
             x.pack(side='left',fill='x',expand=True,padx=3)
             return x
         self.browse=button(row,'Browse',self.choose)
-        label('P1 shares the game image only. P2 receives video without sound and sends gun controls.\nShare invitations privately. A direct connection can reveal your IP address to your friend.')
+        label('P1 shares the game image and optional game audio. P2 sends gun controls.\nShare invitations privately. A direct connection can reveal your IP address to your friend.')
+        self.share=tk.BooleanVar(value=True)
+        self.volume=tk.IntVar(value=70)
+        audio=tk.Frame(box,bg=BG)
+        audio.pack(fill='x',pady=6)
+        self.sound_label=tk.StringVar()
+        self.toggle=tk.Checkbutton(audio,text='Host shares game audio',variable=self.share,
+            bg=BG,fg=INK,activebackground=BG,activeforeground=INK,selectcolor=PANEL,font=('Segoe UI',10))
+        self.toggle.pack(side='left')
+        tk.Label(audio,text='P2 volume',bg=BG,fg=MUTED,font=('Segoe UI',10)).pack(side='left',padx=(20,6))
+        tk.Scale(audio,orient='horizontal',from_=0,to=100,variable=self.volume,command=self.change_volume,
+            bg=BG,fg=INK,troughcolor=PANEL,highlightthickness=0,length=165).pack(side='right')
+        label(textvariable=self.sound_label,color='#77deb9')
         bar=tk.Frame(box,bg=BG);bar.pack(fill='x',pady=(12,7))
         self.host=button(bar,'Host & share game',lambda:self.start(False),RED)
         self.copy=button(bar,'Copy invite',self.copy_code)
@@ -136,8 +152,10 @@ class App:
         self.buttons(False)
         window.protocol('WM_DELETE_WINDOW',self.close)
         window.after(12,self.poll)
+    def change_volume(self,value):
+        if self.room:self.room.volume=int(float(value))
     def buttons(self,running):
-        for item in (self.host,self.join,self.browse,self.entry):
+        for item in (self.host,self.join,self.browse,self.entry,self.toggle):
             item.configure(state='disabled' if running else 'normal')
         self.end.configure(state='normal' if running else 'disabled')
         self.copy.configure(state='normal' if self.token else 'disabled')
@@ -163,6 +181,9 @@ class App:
             return
         self.status.set('Checking the local Export installation…')
         self.room=Room()
+        self.room.volume=self.volume.get()
+        self.room.share_audio=self.share.get()
+        self.sound_label.set('')
         self.joining=join
         self.buttons(True)
         threading.Thread(target=self.room.run,args=(source,code),daemon=False).start()
@@ -242,6 +263,7 @@ class App:
                 self.token=''
                 if self.guest:self.guest.destroy();self.guest=None
                 self.route.set('')
+                self.sound_label.set('')
                 self.status.set(value)
                 self.buttons(False)
                 if self.closing:self.win.destroy();return
@@ -258,6 +280,7 @@ class App:
                 self.route.set(value)
                 if self.room.sent_count:self.status.set('Sharing Scarlet Dawn with P2. End session stops the game.')
                 if self.room.received:self.status.set('Receiving game video. Click in the game and press Enter to play.')
+            if kind=='audio':self.sound_label.set(value)
             if kind=='status':self.status.set(value)
         if self.room and not self.room.stop.is_set():self.draw()
         self.win.after(12,self.poll)
