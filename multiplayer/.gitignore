@@ -1,0 +1,5 @@
+sd-online.c
+ScarletLightgun.dll
+build/
+dist/
+*.spec

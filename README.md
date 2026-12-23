@@ -1,5 +1,7 @@
 # The House of the Dead · Scarlet Dawn PC
 
+**Online Co-op Beta 01** | [Separate Windows download](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases/tag/mp-v1.0.28-beta.1) | [Setup and controls](multiplayer/README.md)
+
 ## Support the project
 
 Enjoying Scarlet Dawn? If you'd like to help me keep testing cabinet setups and improving controller support, you can [buy me a coffee on Ko-fi](https://ko-fi.com/sveakungen). Contributions are optional. Thanks for playing and sharing your feedback!
