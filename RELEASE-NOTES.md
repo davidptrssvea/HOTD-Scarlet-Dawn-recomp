@@ -1,11 +1,12 @@
-# Scarlet Dawn v1.0.28
+# Scarlet Dawn v1.0.29 for Windows
 
-The launcher and settings now share a centered, regular window. You can bring other apps in front of it. Your in-game display mode stays independent.
+- **Gamepad (XInput)** now supports independent **Invert Y axis** settings for P1 and P2 under **Settings → Controls**. Both sticks follow the selected direction. Menu navigation is unchanged.
+- Choose **Advanced Settings → Chromatic aberration → Off** to disable color fringing. Select **Game default** to remove the override. Restart the game to apply.
+- Setup checks for missing or empty `PxFoundation_x64.dll` files before copying a new dump and before installing the staged game.
+- Improved Windows cursor hiding for custom and disabled crosshairs. Resume now refreshes its controller reference during scene changes.
 
-Use **Artwork** on the home screen to change the launcher background. You can also choose and reset a separate settings image. Restoring the default artwork keeps your gameplay settings.
+The cursor and Resume changes target #23 and #25. Please report any remaining extra crosshair or crash, including the input mode and stage. The exact reported crash has not been reproduced. This update leaves cutscene framing unchanged.
 
-The mouse button assignments and optional R-key reload remain available.
+Use **Updates → Download and install** in the launcher, or extract **ScarletDawn-Local-Builder-v1.0.29.zip** and run **Setup.cmd**. For a manual update, select your existing installation folder. A fresh installation requires your own complete, extracted Scarlet Dawn Export arcade dump.
 
-Update from the launcher or extract the Local Builder ZIP and run **Setup.cmd**.
-
-Game files are not included.
+No game assets are included.
