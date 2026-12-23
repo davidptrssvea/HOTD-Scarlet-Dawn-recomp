@@ -93,6 +93,8 @@ Välj **640 × 480** eller **800 × 600** och **Borderless** i Scarlet Dawn. Anv
 
 ### Advanced Settings
 
+Choose **Chromatic aberration → Off** in **Settings → Advanced Settings** to disable color fringing. Select **Game default** to remove the override. Restart the game to apply changes.
+
 Öppna **Settings → Advanced Settings** för att finjustera grafiken. Fältet **Preset** följer den valda grafikkvaliteten. **Reset to preset values** återställer avancerade val. Ändringarna gäller nästa gång du startar spelet.
 
 - **Frame rate limit** har 30, 45, 60 (standard), 90, 120, 144 FPS och Unlimited (experimentellt). Prova 144 FPS för låg fördröjning. Unlimited stänger av motorns bildutjämning. V-Sync kan fortfarande begränsa bildfrekvensen. Upplösning och renderingsskala finns på huvudsidan för grafik.
@@ -160,6 +162,8 @@ Välj **Gamepad (XInput)** under **Settings → Controls** och spara. Läget st�
 - **RT** eller **A** skjuter och väljer i spelets menyer.
 - **X** eller **LB** laddar om.
 - **Y** eller **RB** byter vapen.
+
+In **Settings → Controls → Gamepad (XInput)**, each player can independently invert vertical aim on both sticks. Menu navigation is unchanged.
 
 Med siktet **Original** visar handkontrollsläget en ring med punkt. Du kan välja ett annat sikte eller stänga av det under **Crosshair**.
 

@@ -66,7 +66,10 @@ int main(void)
 {
     SetEnvironmentVariableW(L"SCARLET_GUN_MODE", L"Gamepad");
     SetEnvironmentVariableW(L"SCARLET_GUN_RELOAD", L"0");
+    SetEnvironmentVariableW(L"SCARLET_INVERT_Y_P1", L"0");
+    SetEnvironmentVariableW(L"SCARLET_INVERT_Y_P2", L"1");
     readEnvironment();
+    assert(!invertAimY[0] && invertAimY[1]);
     assert(gamepadMode && gunMode && !rawMode && reloadEnabled);
     gameWindow = CreateWindowW(L"STATIC", L"", WS_POPUP, 0, 0, 1000, 600, NULL, NULL, NULL, NULL);
     assert(gameWindow);
@@ -80,6 +83,14 @@ int main(void)
     updateGamepadCursor(false);
     assert(cursorCount == 0 && cursorHideCalls == 0);
 
+    gamepadMode=false;
+    hideNativeCursor=true;
+    updateGamepadCursor(true);
+    assert(cursorCount==-1);
+    hideNativeCursor=false;
+    updateGamepadCursor(true);
+    assert(cursorCount==0);
+    gamepadMode=true;
     connected[1] = connected[3] = true;
     updateGamepads(false);
     assert(gamepads[0].index == 1 && gamepads[1].index == 3);
@@ -90,6 +101,16 @@ int main(void)
 
     eventCount = 0;
     RECT viewport = {0, 0, 1000, 600};
+    for (unsigned p=0; p<2; ++p) {
+        for (int stick=0; stick<2; ++stick) {
+            XINPUT_GAMEPAD vertical={0};
+            if (stick) vertical.sThumbRY=32767; else vertical.sThumbLY=32767;
+            applyGamepad(p,&vertical,&viewport,0.05);
+            assert(p ? guns[p].point.y>300 : guns[p].point.y<300);
+            gamepads[p].y=300;
+            applyGamepad(p,&(XINPUT_GAMEPAD){0},&viewport,0.05);
+        }
+    }
     XINPUT_GAMEPAD motion = {.sThumbLX=3000, .sThumbLY=-4000};
     applyGamepad(0, &motion, &viewport, 0.05);
     assert(guns[0].point.x == 500 && guns[0].point.y == 300);

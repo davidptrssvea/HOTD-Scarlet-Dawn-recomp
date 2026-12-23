@@ -35,6 +35,7 @@ function Get-ScarletAdvancedOptions {
         VolumetricFog    = [ordered]@{'-1'='Preset';'0'='Off';'1'='On'}
         Bloom            = [ordered]@{'-1'='Preset';'0'='Off';'3'='Low';'5'='High'}
         DepthOfField     = [ordered]@{'-1'='Preset';'0'='Off';'1'='Low';'2'='High'}
+        ChromaticAberration = [ordered]@{'-1'='Game default';'0'='Off'}
         MotionBlur       = [ordered]@{'0'='Off';'3'='On'}
     }
 }
@@ -115,7 +116,7 @@ function Get-ScarletSettings([string]$Root) {
         MouseRight='Default'; MouseMiddle='Default'; MouseReloadR=$false
         InputMode='Mouse'; Gun1='auto'; Gun2='disabled'; BorderWidth=50; OffscreenReload=$true
         SindenSwitchWeaponOnReload=$false; MuteCreditSounds=$false; CreditMode='FreePlay'; CreditBudget=3
-        ReticleStyle='Original'; ReticleSize=2; ReticleColor='White'; GamepadSensitivity=100
+        ReticleStyle='Original'; ReticleSize=2; ReticleColor='White'; GamepadSensitivity=100; InvertY1=$false; InvertY2=$false
         JpacKeys=(Get-ScarletJpacDefaults) }
     $defaults=Get-ScarletAdvancedDefaults
     foreach ($key in $defaults.Keys) { $settings[$key]=$defaults[$key] }
@@ -153,6 +154,7 @@ function Assert-ScarletSettings($Settings) {
         $Settings.CrtAspect -notin 'Fit','Stretch' -or
         $Settings.VSync -isnot [bool] -or $Settings.StereoFix -isnot [bool] -or
         $Settings.InputMode -notin 'Mouse','Sinden','RawInput','Gamepad','Jpac' -or
+        $Settings.InvertY1 -isnot [bool] -or $Settings.InvertY2 -isnot [bool] -or
         $Settings.GamepadSensitivity -notin 50,75,100,125,150,175 -or
         $Settings.ReticleStyle -notin (Get-ScarletReticleStyles).Keys -or
         $Settings.ReticleColor -notin (Get-ScarletReticleColors).Keys -or $Settings.ReticleSize -notin 1,2,3 -or
@@ -1050,6 +1052,7 @@ function New-ScarletStartInfo([string]$Root, $Settings, [string]$ProgramRoot=$Ro
         'r.Streaming.PoolSize'=if ($Settings.TexturePool -ge 0) { $Settings.TexturePool } else { @(512,768,1024,1536)[$quality] }
         'r.PostProcessAAQuality'=if ($Settings.AntiAliasing -ge 0) { $Settings.AntiAliasing } else { @(0,2,3,4)[$quality] }
         'r.ShadowQuality'=@(0,2,3,5)[[int]$scalability['sg.ShadowQuality']]
+        'r.SceneColorFringeQuality'=$(if ($Settings.ChromaticAberration -eq 0) { 0 })
         'r.MotionBlurQuality'=$Settings.MotionBlur
         'r.DepthOfFieldQuality'=if ($Settings.DepthOfField -ge 0) { $Settings.DepthOfField } else { @(0,1,1,2)[$quality] }
         'r.AmbientOcclusionLevels'=if ($Settings.Occlusion -ge 0) { $Settings.Occlusion } else { @(0,1,2,3)[$quality] }
@@ -1132,6 +1135,8 @@ function New-ScarletStartInfo([string]$Root, $Settings, [string]$ProgramRoot=$Ro
     if ($Settings.InputMode -eq 'Jpac') {
         $info.EnvironmentVariables['SCARLET_JPAC_KEYS'] = ((Get-ScarletJpacDefaults).Keys | ForEach-Object { $Settings.JpacKeys[$_] }) -join ','
     }
+    $info.EnvironmentVariables['SCARLET_INVERT_Y_P1'] = [string][int]$Settings.InvertY1
+    $info.EnvironmentVariables['SCARLET_INVERT_Y_P2'] = [string][int]$Settings.InvertY2
     $info.EnvironmentVariables['SCARLET_GAMEPAD_SENSITIVITY'] = [string]$Settings.GamepadSensitivity
     $info.EnvironmentVariables['SCARLET_GUN_P1'] = $Settings.Gun1
     $info.EnvironmentVariables['SCARLET_GUN_P2'] = $Settings.Gun2

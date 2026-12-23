@@ -26,6 +26,9 @@ jobs:
       - name: Test mouse bindings and legacy settings
         shell: powershell
         run: ./.release/test_mouse_bindings.ps1
+      - name: Test graphics options and per-player XInput preferences
+        shell: powershell
+        run: ./.release/test_frame_caps.ps1
       - name: Validate the builder package
         shell: powershell
         run: |

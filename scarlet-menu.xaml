@@ -175,6 +175,8 @@
                         <StackPanel Name="GamepadPanel" Visibility="Collapsed">
                             <TextBlock Text="Gamepad aim speed"/>
                             <ComboBox Name="GamepadSensitivity" AutomationProperties.Name="Gamepad aim speed"/>
+                            <CheckBox Name="InvertY1" Content="Invert Y axis for Player 1"/>
+                            <CheckBox Name="InvertY2" Content="Invert Y axis for Player 2"/>
                         </StackPanel>
                         <StackPanel Name="GunPanel" Visibility="Collapsed">
                             <TextBlock Text="Player 1 device"/>
@@ -250,6 +252,10 @@
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock Text="Motion blur"/>
                                 <ComboBox Name="AdvMotionBlur" AutomationProperties.Name="Motion blur"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="Chromatic aberration"/>
+                                <ComboBox Name="AdvChromaticAberration" AutomationProperties.Name="Chromatic aberration"/>
                             </StackPanel>
                         </UniformGrid>
                         <Button Name="AdvancedReset" Content="Reset to preset values"/>

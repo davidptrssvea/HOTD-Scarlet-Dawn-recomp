@@ -205,7 +205,7 @@ if ($sourceHash) {
     Put (Join-Path $dump 'Hodzero/Content/Hodzero_V1/ADX/NewProject.acf') $original
     Put (Join-Path $dump 'Hodzero/Content/Paks/Hodzero-WindowsNoEditor.pak') ([IO.File]::ReadAllBytes($GamePak))
     Text (Join-Path $dump 'Hodzero/Binaries/Win64/Hodzero-Win64-Shipping.exe') 'synthetic exe'
-    [void][IO.Directory]::CreateDirectory((Join-Path $dump 'Engine/Binaries'))
+    Text (Join-Path $dump 'Engine/Binaries/ThirdParty/PhysX/Win64/VS2015/PxFoundation_x64.dll') 'synthetic PhysX'
     $package=Join-Path $base 'builder';[void][IO.Directory]::CreateDirectory($package)
     $manifest=Get-Content -LiteralPath (Join-Path $repo 'package-manifest.json') -Raw | ConvertFrom-Json
     foreach($name in @($manifest.files.path)+@('package-manifest.json','setup.ps1','Setup.cmd')){Copy-Item -LiteralPath (Join-Path $repo $name) -Destination (Join-Path $package $name)}

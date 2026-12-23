@@ -33,7 +33,7 @@ Put (Join-Path $dump 'Hodzero/Content/Hodzero_V1/ADX/NewProject.stereo.acf') $st
 Put (Join-Path $dump ('Hodzero/Content/Paks/'+$ScarletStereoName)) $pak
 Text (Join-Path $dump 'Hodzero/Binaries/Win64/Hodzero-Win64-Shipping.exe') 'synthetic game executable'
 Text (Join-Path $dump 'Hodzero/Content/Paks/Hodzero-WindowsNoEditor.pak') 'synthetic main pack'
-[void][IO.Directory]::CreateDirectory((Join-Path $dump 'Engine/Binaries'))
+Text (Join-Path $dump 'Engine/Binaries/ThirdParty/PhysX/Win64/VS2015/PxFoundation_x64.dll') 'synthetic PhysX'
 $before=@{};foreach($p in Get-ChildItem -LiteralPath $dump -File -Recurse){$before[$p.FullName]=Get-ScarletSHA256 $p.FullName}
 $r=App 'explicit';Import-ScarletStereoFiles $r @($dumpOuter);CheckCache $r
 $times=@{};foreach($p in Get-ChildItem -LiteralPath (Join-Path $r 'Local/Audio') -File){$times[$p.FullName]=$p.LastWriteTimeUtc.Ticks}
@@ -95,6 +95,14 @@ function Setup([string]$r,[string]$source){
  $output=& $ps @params 2>&1
  if($LASTEXITCODE){throw ($output -join "`n")}
 }
+$missing=Join-Path $base 'missing-physics'
+$phys=Join-Path $dump 'Engine/Binaries/ThirdParty/PhysX/Win64/VS2015/PxFoundation_x64.dll'
+$physicsBytes=[IO.File]::ReadAllBytes($phys)
+[IO.File]::Delete($phys)
+$failed=$false
+try { Setup $missing $dumpOuter } catch { $failed=$_.Exception.Message -like '*PxFoundation*' }
+finally { Put $phys $physicsBytes }
+Assert ($failed -and ![IO.Directory]::Exists((Join-Path $missing 'Game'))) 'Missing PhysX should stop Setup before copying'
 $r=Join-Path $base 'fresh-install';Setup $r $dumpOuter;CheckCache $r
 Assert ([IO.File]::ReadAllText((Join-Path $r 'Local/dump-path.txt')).Trim() -eq $dump) 'Fresh Setup did not remember the resolved dump'
 Assert (Matches (Join-Path $r $acf) $ScarletStereoAcf) 'Fresh Setup did not activate a complete verified stereo pair'
