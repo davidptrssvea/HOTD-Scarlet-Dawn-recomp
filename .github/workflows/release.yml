@@ -61,6 +61,8 @@ jobs:
           tag="$GITHUB_REF_NAME"
           archive="dist/ScarletDawn-Local-Builder-$tag.zip"
           python3 .release/package.py
+          plain="dist/No-Artwork-$(basename "$archive")"
+          python3 .github/no-artwork/no_artwork.py "$archive"
           git diff --exit-code -- package-manifest.json
           if ! draft="$(gh release view "$tag" --json isDraft --jq .isDraft)"; then
             gh release create "$tag" --verify-tag --draft \
@@ -68,13 +70,15 @@ jobs:
             draft=true
           fi
           if [[ "$draft" == true ]]; then
-            gh release upload "$tag" "$archive" --clobber
+            gh release upload "$tag" "$archive" "$plain" --clobber
           fi
-          digest="sha256:$(sha256sum "$archive" | cut -d ' ' -f 1)"
           release_id="$(gh release view "$tag" --json databaseId --jq .databaseId)"
-          uploaded="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" |
-            jq -r --arg asset "$(basename "$archive")" '.[] | select(.state == "uploaded" and .name == $asset) | .digest')"
-          [[ "$uploaded" == "$digest" ]]
+          for file in "$archive" "$plain"; do
+            digest="sha256:$(sha256sum "$file" | cut -d ' ' -f 1)"
+            uploaded="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" |
+              jq -r --arg asset "$(basename "$file")" '.[] | select(.state == "uploaded" and .name == $asset) | .digest')"
+            [[ "$uploaded" == "$digest" ]]
+          done
           if [[ "$draft" == true ]]; then
             gh release edit "$tag" --draft=false --latest
           fi
