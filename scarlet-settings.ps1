@@ -153,7 +153,7 @@ function Assert-ScarletSettings($Settings) {
         $Settings.Display -notin 'Windowed','Borderless' -or
         $Settings.CrtAspect -notin 'Fit','Stretch' -or
         $Settings.VSync -isnot [bool] -or $Settings.StereoFix -isnot [bool] -or
-        $Settings.InputMode -notin 'Mouse','Sinden','RawInput','Gamepad','Jpac' -or
+        $Settings.InputMode -notin 'Mouse','Sinden','RawInput','Gamepad','Jpac','MouseGamepad','GamepadMouse' -or
         $Settings.InvertY1 -isnot [bool] -or $Settings.InvertY2 -isnot [bool] -or
         $Settings.GamepadSensitivity -notin 50,75,100,125,150,175 -or
         $Settings.ReticleStyle -notin (Get-ScarletReticleStyles).Keys -or
@@ -1390,8 +1390,8 @@ function global:Get-HotdLibraryProfile($Installation) {
                 $profile.Display+=" CRT $crtAspect"
             }
         }
-        if ($saved.InputMode -in 'Mouse','Sinden','RawInput','Gamepad') {
-            $profile.Input=switch ($saved.InputMode) { RawInput { 'Lightgun (Raw Input)' } Gamepad { 'Gamepad (XInput)' } Jpac { 'J-PAC (2 players)' } default { $saved.InputMode } }
+        if ($saved.InputMode -in 'Mouse','Sinden','RawInput','Gamepad','MouseGamepad','GamepadMouse') {
+            $profile.Input=switch ($saved.InputMode) { RawInput { 'Lightgun (Raw Input)' } Gamepad { 'Gamepad (XInput)' } MouseGamepad { 'P1 Mouse + P2 Gamepad' } GamepadMouse { 'P1 Gamepad + P2 Mouse' } Jpac { 'J-PAC (2 players)' } default { $saved.InputMode } }
         }
         if ($saved.InputMode -eq 'Sinden' -and $saved.OffscreenReload -eq $true) {
             $profile.Extra=if ($saved.SindenSwitchWeaponOnReload -eq $true) {'Reload or switch weapon'} else {'Off-screen reload'}

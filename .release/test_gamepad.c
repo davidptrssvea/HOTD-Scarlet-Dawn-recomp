@@ -53,6 +53,8 @@ static ULONGLONG WINAPI testGetTickCount(void)
 #define GetCursorInfo testCursorInfo
 #define GetCursorPos testCursorPos
 #define SetCursor testSetCursor
+static HWND foregroundWindow;
+#define GetForegroundWindow() foregroundWindow
 #include "../scarlet-lightgun.c"
 
 static void expectEvent(unsigned index, unsigned player, enum GunEvent kind)
@@ -60,6 +62,92 @@ static void expectEvent(unsigned index, unsigned player, enum GunEvent kind)
     assert(index < eventCount);
     assert(events[index].player == player);
     assert(events[index].kind == kind);
+}
+
+static void testMixed(unsigned mouse)
+{
+    const unsigned pad=1-mouse;
+    SetEnvironmentVariableW(L"SCARLET_GUN_MODE", mouse ? L"GamepadMouse" : L"MouseGamepad");
+    SetEnvironmentVariableW(L"SCARLET_MOUSE_R",L"Reload");
+    SetEnvironmentVariableW(L"SCARLET_MOUSE_RIGHT",mouse ? L"Reload" : L"Default");
+    SetEnvironmentVariableW(L"SCARLET_MOUSE_MIDDLE",mouse ? L"Weapon" : L"Default");
+    readEnvironment();
+    assert(mixedMode && gamepadMode && usesMouse(mouse) && !usesMouse(pad));
+    for(unsigned i=0;i<2;++i) gamepads[i]=(struct Gamepad){.index=XUSER_MAX_COUNT};
+    ZeroMemory(samples,sizeof samples);
+    ZeroMemory(connected,sizeof connected);
+    eventCount=0;
+    clockMs+=1000;
+    connected[1]=connected[3]=true;
+    updateGamepads(false);
+    assert(gamepads[pad].index==1 && gamepads[mouse].index==XUSER_MAX_COUNT);
+    assert(eventCount==1);
+    expectEvent(0,pad,SCREEN_IN);
+    LPARAM xy=MAKELPARAM(128,236);
+    SendMessageW(gameWindow,WM_MOUSEMOVE,0,xy);
+    expectEvent(1,mouse,SCREEN_IN);
+    eventCount=0;
+    SendMessageW(gameWindow,WM_KEYDOWN,'1'+mouse,1);
+    SendMessageW(gameWindow,WM_KEYDOWN,'1'+mouse,1L<<30);
+    SendMessageW(gameWindow,WM_KEYUP,'1'+mouse,0);
+    samples[1].Gamepad.wButtons=XINPUT_GAMEPAD_START;
+    updateGamepads(false);
+    samples[1].Gamepad.wButtons=0;
+    updateGamepads(false);
+    assert(eventCount==4);
+    expectEvent(0,mouse,START_DOWN);
+    expectEvent(1,mouse,START_UP);
+    expectEvent(2,pad,START_DOWN);
+    expectEvent(3,pad,START_UP);
+    eventCount=0;
+    SendMessageW(gameWindow,WM_LBUTTONDOWN,MK_LBUTTON,xy);
+    samples[1].Gamepad.bRightTrigger=255;
+    updateGamepads(false);
+    expectEvent(0,mouse,FIRE_DOWN);
+    expectEvent(1,pad,FIRE_DOWN);
+    assert(events[0].point.x==128 && events[0].point.y==236);
+    assert(events[1].point.x==500 && events[1].point.y==300);
+    connected[1]=false;
+    updateGamepads(false);
+    expectEvent(2,pad,FIRE_UP);
+    assert(guns[mouse].trigger && !guns[pad].trigger);
+    clockMs+=1000;
+    updateGamepads(false);
+    assert(gamepads[pad].index==3 && gamepads[mouse].index==XUSER_MAX_COUNT);
+    SendMessageW(gameWindow,WM_LBUTTONUP,0,xy);
+    eventCount=0;
+    samples[3].Gamepad.wButtons=XINPUT_GAMEPAD_X;
+    updateGamepads(false);
+    samples[3].Gamepad.wButtons=XINPUT_GAMEPAD_Y;
+    updateGamepads(false);
+    samples[3].Gamepad.wButtons=0;
+    updateGamepads(false);
+    assert(eventCount==4);
+    expectEvent(0,pad,SCREEN_OUT);
+    expectEvent(1,pad,SCREEN_IN);
+    expectEvent(2,pad,SELECT_DOWN);
+    expectEvent(3,pad,SELECT_UP);
+    assert(guns[mouse].inside && guns[mouse].point.x==128 && guns[mouse].point.y==236);
+    eventCount=0;
+    SendMessageW(gameWindow,WM_RBUTTONDOWN,MK_RBUTTON,xy);
+    SendMessageW(gameWindow,WM_RBUTTONUP,0,xy);
+    SendMessageW(gameWindow,WM_MBUTTONDOWN,MK_MBUTTON,xy);
+    SendMessageW(gameWindow,WM_MBUTTONUP,0,xy);
+    SendMessageW(gameWindow,WM_KEYDOWN,'R',1);
+    SendMessageW(gameWindow,WM_KEYDOWN,'R',1L<<30);
+    SendMessageW(gameWindow,WM_KEYUP,'R',0);
+    assert(eventCount==6);
+    expectEvent(0,mouse,mouse?SCREEN_OUT:SELECT_DOWN);
+    expectEvent(1,mouse,mouse?SCREEN_IN:SELECT_UP);
+    expectEvent(2,mouse,mouse?SELECT_DOWN:SCREEN_OUT);
+    expectEvent(3,mouse,mouse?SELECT_UP:SCREEN_IN);
+    expectEvent(4,mouse,SCREEN_OUT);
+    expectEvent(5,mouse,SCREEN_IN);
+    foregroundWindow=NULL;
+    SendMessageW(gameWindow,WM_LBUTTONDOWN,MK_LBUTTON,xy);
+    SendMessageW(gameWindow,WM_KEYDOWN,'R',1);
+    assert(eventCount==6 && !guns[mouse].trigger);
+    foregroundWindow=gameWindow;
 }
 
 int main(void)
@@ -73,6 +161,7 @@ int main(void)
     assert(gamepadMode && gunMode && !rawMode && reloadEnabled);
     gameWindow = CreateWindowW(L"STATIC", L"", WS_POPUP, 0, 0, 1000, 600, NULL, NULL, NULL, NULL);
     assert(gameWindow);
+    foregroundWindow=gameWindow;
     assert(SetWindowSubclass(gameWindow, gameProc, 1, 0));
 
     cursorShape=LoadCursor(NULL,IDC_ARROW);
@@ -209,6 +298,9 @@ int main(void)
     assert(ScarletGetCredit(NULL) == 2 && !ScarletGetAddableCoin(NULL));
     assert(ScarletPayGameCost(NULL,0,2) && !ScarletPayGameCost(NULL,1,1));
 
+    testMixed(0);
+    testMixed(1);
+    puts("PASS: mixed co-op both orders, independent input and reconnect");
     DestroyWindow(gameWindow);
     puts("PASS: XInput, cursor, credit input, shared balance and credit limits");
     return 0;

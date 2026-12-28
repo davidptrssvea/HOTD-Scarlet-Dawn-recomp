@@ -35,7 +35,13 @@ static unsigned eventCount;
 static bool clearButtons, initialized, gunMode, rawMode, gamepadMode, jpacMode, reloadEnabled, switchWeaponOnReload;
 enum MouseAction { MOUSE_NATIVE, MOUSE_RELOAD, MOUSE_WEAPON, MOUSE_DISABLED };
 static enum MouseAction mouseRight, mouseMiddle;
-static bool mouseReloadKey;
+static bool mouseReloadKey, mixedMode;
+static unsigned mousePlayer;
+
+static bool usesMouse(unsigned p)
+{
+    return mixedMode && p == mousePlayer;
+}
 static enum MouseAction mouseBinding(const wchar_t *name)
 {
     wchar_t text[16];
@@ -549,7 +555,8 @@ static void updateGamepads(bool controllerChanged)
     if (now < nextGamepadScan) return;
     nextGamepadScan = now + 1000;
     for (DWORD index=0; index<XUSER_MAX_COUNT; ++index) {
-        const unsigned vacant = gamepads[0].index == XUSER_MAX_COUNT ? 0 : 1;
+        const unsigned vacant = mixedMode ? 1u - mousePlayer :
+            (gamepads[0].index == XUSER_MAX_COUNT ? 0 : 1);
         if (gamepads[vacant].index != XUSER_MAX_COUNT) break;
         if (assigned & (1u << index)) continue;
         XINPUT_STATE state;
@@ -768,31 +775,50 @@ static LRESULT CALLBACK gameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT
     if (crtStretching() && msg==WM_SIZE && wp!=SIZE_MINIMIZED &&
         LOWORD(lp)==crtImage.right-crtImage.left && HIWORD(lp)==crtImage.bottom-crtImage.top)
         lp=MAKELPARAM(crtWidth,crtRenderHeight());
-    if (!gunMode) {
+    // Mixed play uses the same event queue as both gamepads. Never let UE
+    // also interpret the mouse or the join keys as native P1 input.
+    if (mixedMode && (msg==WM_KEYDOWN || msg==WM_KEYUP) &&
+        (wp=='1' || wp=='2' || wp==VK_RETURN)) {
+        if (!pauseWindow && GetForegroundWindow()==hwnd && !(msg==WM_KEYDOWN && (lp & (1L<<30)))) {
+            unsigned player = wp=='2' ? 1 : 0;
+            press(player, START_DOWN, msg==WM_KEYDOWN);
+        }
+        return 0;
+    }
+    if (!gunMode || mixedMode) {
+        const unsigned p = mixedMode ? mousePlayer : 0;
+        if (mixedMode && (msg==WM_MOUSEMOVE || pointerMessage(msg)) &&
+            !pauseWindow && GetForegroundWindow()==hwnd) {
+            const POINT pos=crtToRender((POINT){GET_X_LPARAM(lp),GET_Y_LPARAM(lp)});
+            aim(p,pos);
+            if (msg>=WM_LBUTTONDOWN && msg<=WM_LBUTTONDBLCLK)
+                press(p,FIRE_DOWN,msg!=WM_LBUTTONUP);
+        }
         enum MouseAction binding=MOUSE_NATIVE;
         bool down=false;
         if (msg>=WM_RBUTTONDOWN && msg<=WM_RBUTTONDBLCLK) {
-            binding=mouseRight;
+            binding=mixedMode && mouseRight==MOUSE_NATIVE ? MOUSE_WEAPON : mouseRight;
             down=msg!=WM_RBUTTONUP;
         } else if (msg>=WM_MBUTTONDOWN && msg<=WM_MBUTTONDBLCLK) {
-            binding=mouseMiddle;
+            binding=mixedMode && mouseMiddle==MOUSE_NATIVE ? MOUSE_RELOAD : mouseMiddle;
             down=msg!=WM_MBUTTONUP;
         } else if (mouseReloadKey && wp=='R' && (msg==WM_KEYDOWN || msg==WM_KEYUP)) {
             binding=MOUSE_RELOAD;
             down=msg==WM_KEYDOWN && !(lp & (1L<<30));
         }
         if (binding!=MOUSE_NATIVE) {
-            if (down && !pauseWindow && GetForegroundWindow()==hwnd) {
-                if (binding==MOUSE_RELOAD) emit(0,SCREEN_OUT);
-                if (binding==MOUSE_WEAPON) emit(0,SELECT_DOWN);
+            if (down && binding!=MOUSE_DISABLED && !pauseWindow && GetForegroundWindow()==hwnd) {
+                enum GunEvent action=binding==MOUSE_RELOAD ? SCREEN_OUT : SELECT_DOWN;
+                emit(p,action);
+                if (mixedMode) emit(p,action==SCREEN_OUT ? SCREEN_IN : SELECT_UP);
             }
             return 0;
         }
-        if (crtStretching() && (msg==WM_MOUSEMOVE || pointerMessage(msg))) {
+        if (!mixedMode && crtStretching() && (msg==WM_MOUSEMOVE || pointerMessage(msg))) {
             const POINT point=crtToRender((POINT){GET_X_LPARAM(lp),GET_Y_LPARAM(lp)});
             lp=MAKELPARAM(point.x,point.y);
         }
-        return DefSubclassProc(hwnd,msg,wp,lp);
+        if (!mixedMode) return DefSubclassProc(hwnd,msg,wp,lp);
     }
     if ((gamepadMode || jpacMode) && (msg == WM_MOUSEMOVE || msg == WM_MOUSEWHEEL || pointerMessage(msg)))
         return pointerMessage(msg) && msg >= WM_XBUTTONDOWN ? TRUE : 0;
@@ -930,11 +956,13 @@ static void readEnvironment(void)
     value[0]=L'\0';
     GetEnvironmentVariableW(L"SCARLET_GUN_MODE",value,ARRAYSIZE(value));
     rawMode = !wcscmp(value,L"RawInput");
-    gamepadMode = !wcscmp(value,L"Gamepad");
+    mousePlayer = !wcscmp(value,L"GamepadMouse") ? 1 : 0;
+    mixedMode = mousePlayer == 1 || !wcscmp(value,L"MouseGamepad");
+    gamepadMode = mixedMode || !wcscmp(value,L"Gamepad");
     jpacMode = !wcscmp(value,L"Jpac") && readJpacKeys();
     const bool sinden = !wcscmp(value,L"Sinden");
     gunMode = rawMode || sinden || gamepadMode || jpacMode;
-    if (!wcscmp(value,L"Mouse")) {
+    if (mixedMode || !wcscmp(value,L"Mouse")) {
         mouseRight=mouseBinding(L"SCARLET_MOUSE_RIGHT");
         mouseMiddle=mouseBinding(L"SCARLET_MOUSE_MIDDLE");
         mouseReloadKey=mouseBinding(L"SCARLET_MOUSE_R")==MOUSE_RELOAD;
@@ -974,7 +1002,7 @@ static void gamePoint(void *controller, unsigned player, POINT point)
 
 static bool secondPlayerActive(void *controller)
 {
-    if (!jpacMode && (gamepadMode ? gamepads[1].index == XUSER_MAX_COUNT :
+    if (!jpacMode && !usesMouse(1) && (gamepadMode ? gamepads[1].index == XUSER_MAX_COUNT :
         (!rawMode || !_wcsicmp(guns[1].path,L"disabled")))) return false;
     typedef void *(*GetWorld)(void *);
     GetWorld getWorld = *(GetWorld *)(*(uint8_t **)controller+0x138);
@@ -1284,7 +1312,7 @@ static void updateReticles(void *controller)
     for (unsigned p=0;p<2;++p) {
         POINT point=crtToOutput(*(const POINT *)((const uint8_t *)controller+(p?0xbe0:0xbd0)));
         const bool showPlayer = (gamepadMode || jpacMode) ?
-            (jpacMode || gamepads[p].index != XUSER_MAX_COUNT) && (!p || secondPlayerIsActive) :
+            (jpacMode || usesMouse(p) || gamepads[p].index != XUSER_MAX_COUNT) && (!p || secondPlayerIsActive) :
             (!p || rawMode) && appData[0x231+p];
         if (reticleStyle==RETICLE_OFF || !showPlayer ||
             !PtInRect(&client,point) ||
@@ -1331,9 +1359,11 @@ __declspec(dllexport) void ScarletLightgunTick(void *controller)
 
     const bool foreground = GetForegroundWindow() == gameWindow;
     if (gamepadMode || jpacMode) updateGamepadCursor(foreground);
-    if (!rawMode && !gamepadMode && !jpacMode && foreground) {
+    if (foreground && !rawMode && !jpacMode && (!gamepadMode || (mixedMode && !guns[mousePlayer].inside))) {
+        // Restore a stationary mouse after a focus change, even before WM_MOUSEMOVE.
         POINT point;
-        if (GetCursorPos(&point) && ScreenToClient(gameWindow,&point)) aim(0,crtToRender(point));
+        if (GetCursorPos(&point) && ScreenToClient(gameWindow,&point))
+            aim(mixedMode ? mousePlayer : 0,crtToRender(point));
     }
     if (rawMode && foreground) {
         static ULONGLONG nextRegistrationCheck;

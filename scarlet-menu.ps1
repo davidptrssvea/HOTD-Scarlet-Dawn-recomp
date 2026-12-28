@@ -163,7 +163,7 @@ $selectCombo = {
 $mouseActions = @(@{Code='Reload';Label='Reload'}, @{Code='Weapon';Label='Switch weapon'}, @{Code='None';Label='Disabled'})
 & $fillCombo $controls.MouseRight (@(@{Code='Default';Label='Game default'}) + $mouseActions)
 & $fillCombo $controls.MouseMiddle (@(@{Code='Default';Label='Game default'}) + $mouseActions)
-$inputModes = [ordered]@{ Mouse='Mouse'; Gamepad='Gamepad (XInput)'; Sinden='Sinden (Windows mouse)'; RawInput='Lightgun (Raw Input)'; Jpac='J-PAC (2 players)' }
+$inputModes = [ordered]@{ Mouse='Mouse'; Gamepad='Gamepad (XInput)'; MouseGamepad='P1 Mouse + P2 Gamepad'; GamepadMouse='P1 Gamepad + P2 Mouse'; Sinden='Sinden (Windows mouse)'; RawInput='Lightgun (Raw Input)'; Jpac='J-PAC (2 players)' }
 & $fillCombo $controls.InputMode @($inputModes.Keys | ForEach-Object { @{Code=$_;Label=$inputModes[$_]} })
 $jpacActions = Get-ScarletJpacActions
 $jpacKeys = Get-ScarletJpacKeyChoices
@@ -265,16 +265,22 @@ $loadGunDevices = {
 }
 $controls.InputMode.Add_SelectionChanged({
     $mode=$controls.InputMode.SelectedItem.Tag
-    $controls.MouseBindings.Visibility=if ($mode -eq 'Mouse') { 'Visible' } else { 'Collapsed' }
+    $mixed=$mode -in 'MouseGamepad','GamepadMouse'
+    $controls.InvertY1.Visibility=if ($mode -eq 'MouseGamepad') { 'Collapsed' } else { 'Visible' }
+    $controls.InvertY2.Visibility=if ($mode -eq 'GamepadMouse') { 'Collapsed' } else { 'Visible' }
+    $controls.MouseBindings.Visibility=if ($mixed -or $mode -eq 'Mouse') { 'Visible' } else { 'Collapsed' }
     $controls.GunPanel.Visibility=if ($mode -eq 'RawInput') { 'Visible' } else { 'Collapsed' }
     $controls.LightgunPanel.Visibility=if ($mode -in 'Sinden','RawInput') { 'Visible' } else { 'Collapsed' }
-    $controls.GamepadPanel.Visibility=if ($mode -eq 'Gamepad') { 'Visible' } else { 'Collapsed' }
+    $controls.GamepadPanel.Visibility=if ($mixed -or $mode -eq 'Gamepad') { 'Visible' } else { 'Collapsed' }
     $controls.JpacPanel.Visibility=if ($mode -eq 'Jpac') { 'Visible' } else { 'Collapsed' }
     $controls.SindenSwitchWeaponOnReload.Visibility=if ($mode -eq 'Sinden') { 'Visible' } else { 'Collapsed' }
     $controls.ModeGuide.Text = if ($mode -eq 'RawInput') {
         'Auto assigns absolute guns in first-use order. For two players, select a second device and use 2 to join.'
     } elseif ($mode -eq 'Sinden') {
         'Start the Sinden software and calibrate with the border visible. Use 1 or Enter to join.'
+    } elseif ($mixed) {
+        $join=if ($mode -eq 'MouseGamepad') { 'P1 presses 1. P2 presses Menu / Start.' } else { 'P1 presses Menu / Start. P2 presses 2.' }
+        "$join Use one XInput controller. RT or A fires, X reloads and Y switches weapons. Mouse defaults are left to fire, right to switch and middle to reload."
     } elseif ($mode -eq 'Gamepad') {
         'Either stick aims. RT or A shoots and selects items. X or LB reloads. Y or RB switches weapons. Menu joins. View or Esc pauses.'
     } elseif ($mode -eq 'Jpac') {
