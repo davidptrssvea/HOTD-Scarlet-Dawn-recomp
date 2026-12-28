@@ -124,6 +124,8 @@
       "choices": [
         { "label": "Mouse", "set": { "InputMode": "\"Mouse\"" } },
         { "label": "Gamepad (XInput)", "set": { "InputMode": "\"Gamepad\"" } },
+        { "label": "P1 Mouse + P2 Gamepad", "set": { "InputMode": "\"MouseGamepad\"" } },
+        { "label": "P1 Gamepad + P2 Mouse", "set": { "InputMode": "\"GamepadMouse\"" } },
         { "label": "Sinden (Windows mouse)", "set": { "InputMode": "\"Sinden\"" } },
         { "label": "Lightgun (Raw Input)", "set": { "InputMode": "\"RawInput\"" } },
         { "label": "J-PAC (2 players)", "set": { "InputMode": "\"Jpac\"" } }
@@ -132,7 +134,7 @@
     {
       "id": "mouseright",
       "label": "Right mouse button",
-      "help": "Mouse mode only.",
+      "help": "Applies to the mouse player in Mouse and mixed local co-op modes.",
       "group": "Controls",
       "defaults": {"MouseRight": "\"Default\""},
       "choices": [
@@ -145,7 +147,7 @@
     {
       "id": "mousemiddle",
       "label": "Middle mouse button",
-      "help": "Mouse mode only.",
+      "help": "Applies to the mouse player in Mouse and mixed local co-op modes.",
       "group": "Controls",
       "defaults": {"MouseMiddle": "\"Default\""},
       "choices": [
@@ -158,7 +160,7 @@
     {
       "id": "mousereloadr",
       "label": "Press R to reload",
-      "help": "Mouse mode only.",
+      "help": "Applies to the mouse player in Mouse and mixed local co-op modes.",
       "group": "Controls",
       "defaults": {"MouseReloadR": "false"},
       "choices": [

@@ -3,6 +3,13 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows.Forms;
+using System.Reflection;
+
+[assembly: AssemblyTitle("Scarlet Dawn Launcher")]
+[assembly: AssemblyDescription("Launch Scarlet Dawn or prepare a local installation for RecompLauncher")]
+[assembly: AssemblyProduct("Scarlet Dawn PC Local Builder")]
+[assembly: AssemblyVersion("1.0.30.0")]
+[assembly: AssemblyFileVersion("1.0.30.0")]
 
 internal static class Launcher
 {
@@ -16,6 +23,9 @@ internal static class Launcher
         {
             string root = AppDomain.CurrentDomain.BaseDirectory;
             string script = Path.Combine(root, prepare ? "setup.ps1" : "scarlet-menu.ps1");
+            if (!File.Exists(script))
+                throw new FileNotFoundException("Missing " + Path.GetFileName(script) +
+                    ". Run Setup.cmd from a complete release to repair this installation.");
             string powershell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
             bool direct = Array.Exists(args, arg =>
                 String.Equals(arg, "--no-launcher", StringComparison.OrdinalIgnoreCase) ||
@@ -25,7 +35,7 @@ internal static class Launcher
                 direct ? " -StartMode Play" : settings ? " -StartMode Settings" : "";
             var start = new ProcessStartInfo(powershell)
             {
-                Arguments = "-NoProfile -ExecutionPolicy Bypass -STA -File \"" + script + "\"" + mode,
+                Arguments = "-NoProfile -ExecutionPolicy RemoteSigned -STA -File \"" + script + "\"" + mode,
                 WorkingDirectory = root,
                 UseShellExecute = false,
                 CreateNoWindow = true,

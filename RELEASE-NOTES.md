@@ -1,12 +1,16 @@
-# Scarlet Dawn v1.0.29 for Windows
+# Scarlet Dawn v1.0.30 for Windows
 
-- **Gamepad (XInput)** now supports independent **Invert Y axis** settings for P1 and P2 under **Settings → Controls**. Both sticks follow the selected direction. Menu navigation is unchanged.
-- Choose **Advanced Settings → Chromatic aberration → Off** to disable color fringing. Select **Game default** to remove the override. Restart the game to apply.
-- Setup checks for missing or empty `PxFoundation_x64.dll` files before copying a new dump and before installing the staged game.
-- Improved Windows cursor hiding for custom and disabled crosshairs. Resume now refreshes its controller reference during scene changes.
+## Local co-op with a mouse and a gamepad
 
-The cursor and Resume changes target #23 and #25. Please report any remaining extra crosshair or crash, including the input mode and stage. The exact reported crash has not been reproduced. This update leaves cutscene framing unchanged.
+Choose **Settings → Controls → Input mode** and select **P1 Mouse + P2 Gamepad** or **P1 Gamepad + P2 Mouse**. Save and restart the game. P1 joins first.
 
-Use **Updates → Download and install** in the launcher, or extract **ScarletDawn-Local-Builder-v1.0.29.zip** and run **Setup.cmd**. For a manual update, select your existing installation folder. A fresh installation requires your own complete, extracted Scarlet Dawn Export arcade dump.
+- **Mouse** — Press **1** for P1 or **2** for P2. Left click fires, right click switches weapons and middle click reloads by default. Your custom buttons and optional R reload follow the mouse player.
+- **XInput controller** — Press **Menu / Start** to join. Aim with either stick, fire with **RT / A**, reload with **X / LB** and switch weapons with **Y / RB**. The assigned player keeps the controller slot after a reconnect.
 
-No game assets are included.
+## Windows launcher repair
+
+The launcher was rebuilt from the included C# source after Microsoft Defender flagged the previous executable. It now requests RemoteSigned instead of Bypass for its PowerShell process and reports a missing menu or setup script. This does not change system-wide policy.
+
+Use **Updates → Download and install**. If the previous launcher was quarantined, extract the new ZIP to a separate folder, run **Setup.cmd** and select the existing installation folder containing **Game** and **Local**. Keep the same edition to preserve your artwork preference. Leave antivirus protection enabled. If the new file is flagged, please report the detection name and security intelligence version.
+
+Choose **ScarletDawn-Local-Builder-v1.0.30.zip** for Standard or **No-Artwork-ScarletDawn-Local-Builder-v1.0.30.zip** for the custom artwork edition. A fresh installation requires your own complete, extracted Scarlet Dawn (2018) Export dump. No game assets are included.

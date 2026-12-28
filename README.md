@@ -14,6 +14,12 @@ Du behöver Windows 10 eller 11 (64 bitar) och plats för en lokal kopia av spel
 
 Du kan också ange **-DumpPath** och **-InstallDir** till **setup.ps1**. Om den stödda spelkopian redan finns under **Game** i målmappen kan Setup installera programfilerna där.
 
+## Launcher repair and build
+
+If the launcher is missing, extract the current release to a separate folder. Run **Setup.cmd** and select your existing installation folder containing **Game** and **Local**. Keep the same Standard or No-Artwork edition. Leave antivirus protection enabled. If Windows reports a detection on the new package, stop and report the file name, SHA-256, detection name and security intelligence version.
+
+To build the Windows launcher from the published source, run `.\.release\build-launcher.ps1` in a Visual Studio 2022 Developer PowerShell with the .NET Framework targeting tools. The launcher starts the adjacent menu or setup script using the system Windows PowerShell with RemoteSigned for that process.
+
 ## Spelbibliotek
 
 Öppna **Game Library** i huvudmenyn för att välja mellan installerade exemplar av HOTD4, HOTD4 Special, HOTD EX och Scarlet Dawn. **Play** startar spelet med sparade inställningar, **Settings** öppnar spelets inställningar och **Menu** öppnar spelets vanliga startmeny. Använd **Locate installed game...** om en befintlig installation saknas.
