@@ -1,5 +1,11 @@
 # The House of the Dead · Scarlet Dawn PC
 
+## Verifying Windows downloads
+
+Microsoft Defender SmartScreen may warn about a new or unsigned build. Download from [this project's Releases](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases). In PowerShell, run `Get-FileHash .\YOUR-FILE -Algorithm SHA256` with the actual filename and compare it with the matching SHA-256 entry. If it differs, do not run the file.
+
+For files with a GitHub build attestation, use `gh attestation verify .\YOUR-FILE -R davidptrssvea/HOTD-Scarlet-Dawn-recomp` and check the reported workflow and revision. Older releases may have checksums only. Neither check is a Windows publisher signature or a guarantee of safety.
+
 ## Support the project
 
 Enjoying Scarlet Dawn? If you'd like to help me keep testing cabinet setups and improving controller support, you can [buy me a coffee on Ko-fi](https://ko-fi.com/sveakungen). Contributions are optional. Thanks for playing and sharing your feedback!
