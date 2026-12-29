@@ -49,12 +49,12 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     concurrency: scarlet-release-${{ github.ref }}
     steps:
       - uses: actions/checkout@v4
-      - name: Verify the builder and publish on GitHub
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verify both packages
         shell: bash
         run: |
           set -euo pipefail
@@ -64,16 +64,31 @@ jobs:
           plain="dist/No-Artwork-$(basename "$archive")"
           python3 .github/no-artwork/no_artwork.py "$archive"
           git diff --exit-code -- package-manifest.json
+          (cd dist && sha256sum *Local-Builder-*.zip > SHA256SUMS.txt)
+      - name: Attest the release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: 'dist/*'
+          create-storage-record: false
+      - name: Publish the verified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          archive="dist/ScarletDawn-Local-Builder-$tag.zip"
+          plain="dist/No-Artwork-$(basename "$archive")"
           if ! draft="$(gh release view "$tag" --json isDraft --jq .isDraft)"; then
             gh release create "$tag" --verify-tag --draft \
               --title "Scarlet Dawn PC Local Builder $tag" --notes-file RELEASE-NOTES.md
             draft=true
           fi
           if [[ "$draft" == true ]]; then
-            gh release upload "$tag" "$archive" "$plain" --clobber
+            gh release upload "$tag" "$archive" "$plain" "dist/SHA256SUMS.txt" --clobber
           fi
           release_id="$(gh release view "$tag" --json databaseId --jq .databaseId)"
-          for file in "$archive" "$plain"; do
+          for file in "$archive" "$plain" "dist/SHA256SUMS.txt"; do
             digest="sha256:$(sha256sum "$file" | cut -d ' ' -f 1)"
             uploaded="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" |
               jq -r --arg asset "$(basename "$file")" '.[] | select(.state == "uploaded" and .name == $asset) | .digest')"
