@@ -72,7 +72,7 @@ static struct Gamepad {
 } gamepads[2] = {{.index=XUSER_MAX_COUNT}, {.index=XUSER_MAX_COUNT}};
 static LONGLONG gamepadTick, gamepadFrequency;
 static ULONGLONG nextGamepadScan;
-static bool invertAimY[2];
+static bool invertAimY[2], absoluteAim[2];
 static unsigned cursorHideCalls, gamepadSensitivity = 100;
 static bool pauseRequested;
 static HWND pauseWindow;
@@ -90,7 +90,7 @@ static LONGLONG jpacTick;
 enum CreditMode { FREE_PLAY, MANUAL_CREDITS, CREDIT_BUDGET };
 enum { MAX_CREDITS = 99 };
 static enum CreditMode creditMode;
-static unsigned creditBalance;
+static unsigned creditBalance, coinsPerCredit = 1, partialCoins;
 
 /* These calls are made on the game thread, including before the controller's first tick. */
 static void initCredits(void)
@@ -101,7 +101,11 @@ static void initCredits(void)
     wchar_t value[16] = L"";
     const unsigned modeLength = GetEnvironmentVariableW(L"SCARLET_CREDIT_MODE",value,ARRAYSIZE(value));
     if (!modeLength || modeLength >= ARRAYSIZE(value)) return;
-    if (!wcscmp(value,L"Manual")) creditMode = MANUAL_CREDITS;
+    if (!wcscmp(value,L"Manual")) {
+        creditMode = MANUAL_CREDITS;
+        if (GetEnvironmentVariableW(L"SCARLET_COINS_PER_CREDIT",value,ARRAYSIZE(value)) == 1 &&
+            value[0] >= L'1' && value[0] <= L'4') coinsPerCredit = (unsigned)(value[0] - L'0');
+    }
     else if (!wcscmp(value,L"Budget")) {
         creditMode = CREDIT_BUDGET;
         const unsigned length = GetEnvironmentVariableW(L"SCARLET_CREDIT_BUDGET",value,ARRAYSIZE(value));
@@ -114,7 +118,11 @@ static void initCredits(void)
 static void insertCredit(void)
 {
     initCredits();
-    if (creditMode == MANUAL_CREDITS && creditBalance < MAX_CREDITS) ++creditBalance;
+    if (creditMode != MANUAL_CREDITS || creditBalance >= MAX_CREDITS) return;
+    if (++partialCoins >= coinsPerCredit) {
+        partialCoins = 0;
+        ++creditBalance;
+    }
 }
 
 static uintptr_t gameAddress(uintptr_t rva)
@@ -490,8 +498,15 @@ static void applyGamepad(unsigned player, const XINPUT_GAMEPAD *input, const REC
     }
     const double length = sqrt(x*x + y*y);
     const double deadzone = XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE;
-    if (length > deadzone) {
-        const double strength = (fmin(length,32767.0) - deadzone) / (32767.0 - deadzone);
+    const double strength = fmax(0.0, (fmin(length,32767.0) - deadzone) / (32767.0 - deadzone));
+    if (absoluteAim[player]) {
+        // Map the circular stick gate to the whole rectangle, including corners.
+        // Inside the deadzone the aim always returns to the centre.
+        const double radius = fmax(fabs(x),fabs(y));
+        const double scale = radius > 0 ? strength / radius : 0;
+        pad->x = (client->right - 1) * 0.5 * (1.0 + x * scale);
+        pad->y = (client->bottom - 1) * 0.5 * (1.0 + (invertAimY[player] ? y : -y) * scale);
+    } else if (length > deadzone) {
         const double distance = 0.016 * gamepadSensitivity * client->bottom * elapsed * strength * strength;
         pad->x += x / length * distance;
         pad->y += (invertAimY[player] ? y : -y) / length * distance;
@@ -968,6 +983,8 @@ static void readEnvironment(void)
         mouseReloadKey=mouseBinding(L"SCARLET_MOUSE_R")==MOUSE_RELOAD;
     }
     configureReticle();
+    absoluteAim[0] = gamepadMode && GetEnvironmentVariableW(L"SCARLET_ABSOLUTE_P1",value,ARRAYSIZE(value))==1 && value[0]==L'1';
+    absoluteAim[1] = gamepadMode && GetEnvironmentVariableW(L"SCARLET_ABSOLUTE_P2",value,ARRAYSIZE(value))==1 && value[0]==L'1';
     invertAimY[0] = gamepadMode && GetEnvironmentVariableW(L"SCARLET_INVERT_Y_P1",value,ARRAYSIZE(value))==1 && value[0]==L'1';
     invertAimY[1] = gamepadMode && GetEnvironmentVariableW(L"SCARLET_INVERT_Y_P2",value,ARRAYSIZE(value))==1 && value[0]==L'1';
     if (gamepadMode || jpacMode) {
@@ -1168,6 +1185,8 @@ static void applyPauseSettings(void)
     if (size >= 1 && size <= 3) reticleSize = (int)size;
     setReticleColor(color);
     if (gamepadMode) {
+        absoluteAim[0]=GetPrivateProfileIntW(section,L"AbsoluteAim1",absoluteAim[0],pauseResult)==1;
+        absoluteAim[1]=GetPrivateProfileIntW(section,L"AbsoluteAim2",absoluteAim[1],pauseResult)==1;
         invertAimY[0]=GetPrivateProfileIntW(section,L"InvertY1",invertAimY[0],pauseResult)==1;
         invertAimY[1]=GetPrivateProfileIntW(section,L"InvertY2",invertAimY[1],pauseResult)==1;
     }

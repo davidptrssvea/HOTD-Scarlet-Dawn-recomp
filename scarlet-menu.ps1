@@ -190,9 +190,11 @@ foreach ($action in $jpacActions.Keys) {
     @{Code='Manual';Label='Manual credits'}
     @{Code='Budget';Label='Fixed credit budget'}
 )
+& $fillCombo $controls.CoinsPerCredit @(1..4 | ForEach-Object { @{Code=$_;Label=[string]$_} })
 & $fillCombo $controls.CreditBudget @(1..99 | ForEach-Object { @{Code=$_;Label=[string]$_} })
 $controls.CreditMode.Add_SelectionChanged({
     $mode=$controls.CreditMode.SelectedItem.Tag
+    $controls.CoinRatePanel.Visibility=if ($mode -eq 'Manual') { 'Visible' } else { 'Collapsed' }
     $controls.CreditBudgetPanel.Visibility=if ($mode -eq 'Budget') { 'Visible' } else { 'Collapsed' }
     $controls.CreditHint.Text=switch ($mode) {
         'Manual' { 'Start at zero. Press 5, use your assigned Coin keys in J-PAC mode, or click the left stick in Gamepad mode.' }
@@ -271,6 +273,8 @@ $controls.InputMode.Add_SelectionChanged({
     $controls.MouseBindings.Visibility=if ($mixed -or $mode -eq 'Mouse') { 'Visible' } else { 'Collapsed' }
     $controls.GunPanel.Visibility=if ($mode -eq 'RawInput') { 'Visible' } else { 'Collapsed' }
     $controls.LightgunPanel.Visibility=if ($mode -in 'Sinden','RawInput') { 'Visible' } else { 'Collapsed' }
+    $controls.AbsoluteAim1.Visibility=$controls.InvertY1.Visibility
+    $controls.AbsoluteAim2.Visibility=$controls.InvertY2.Visibility
     $controls.GamepadPanel.Visibility=if ($mixed -or $mode -eq 'Gamepad') { 'Visible' } else { 'Collapsed' }
     $controls.JpacPanel.Visibility=if ($mode -eq 'Jpac') { 'Visible' } else { 'Collapsed' }
     $controls.SindenSwitchWeaponOnReload.Visibility=if ($mode -eq 'Sinden') { 'Visible' } else { 'Collapsed' }
@@ -303,6 +307,9 @@ $loadSettings = {
     $controls.Language.SelectedItem=$settings.Language
     $controls.Display.SelectedItem=$settings.Display
     $controls.CrtAspect.SelectedItem=$settings.CrtAspect
+    $controls.AbsoluteAim1.IsChecked=$settings.AbsoluteAim1
+    $controls.AbsoluteAim2.IsChecked=$settings.AbsoluteAim2
+    & $selectCombo $controls.CoinsPerCredit $settings.CoinsPerCredit
     $controls.InvertY1.IsChecked=$settings.InvertY1
     $controls.InvertY2.IsChecked=$settings.InvertY2
     $controls.VSync.IsChecked=$settings.VSync
@@ -379,6 +386,9 @@ $controls.Save.Add_Click({
             Language=[string]$controls.Language.SelectedItem
             Display=[string]$controls.Display.SelectedItem
             CrtAspect=[string]$controls.CrtAspect.SelectedItem
+            AbsoluteAim1=[bool]$controls.AbsoluteAim1.IsChecked
+            AbsoluteAim2=[bool]$controls.AbsoluteAim2.IsChecked
+            CoinsPerCredit=[int]$controls.CoinsPerCredit.SelectedItem.Tag
             InvertY1=[bool]$controls.InvertY1.IsChecked
             InvertY2=[bool]$controls.InvertY2.IsChecked
             VSync=[bool]$controls.VSync.IsChecked
@@ -410,6 +420,7 @@ $controls.Save.Add_Click({
             $color=[array]::IndexOf(@((Get-ScarletReticleColors).Keys),$next.ReticleColor)
             Set-ScarletFile (Join-Path $root "Local/.pause-controls-$PauseSession.ini") (@('[Controls]',"Style=$style",
                 "Color=$color","Size=$($next.ReticleSize)","Sensitivity=$($next.GamepadSensitivity)",
+                "AbsoluteAim1=$([int]$next.AbsoluteAim1)","AbsoluteAim2=$([int]$next.AbsoluteAim2)",
                 "InvertY1=$([int]$next.InvertY1)","InvertY2=$([int]$next.InvertY2)") -join "`r`n")
             $window.Close()
             return

@@ -177,6 +177,12 @@ Välj **Gamepad (XInput)** under **Settings → Controls** och spara. Läget st�
 - **X** eller **LB** laddar om.
 - **Y** eller **RB** byter vapen.
 
+In **Settings → Controls**, turn on **Absolute aim** for either gamepad player to map stick position directly to the screen. Release the stick to return to the centre. Either stick works. Aim speed affects relative aiming only. Both players keep relative aiming by default.
+
+Under **Manual credits**, choose **Coins per credit** (1–4). Both players share the credit balance and any partial credit for this session. Free Play and the starting credit budget are unaffected.
+
+If the menu fails to load, look for a Launcher log in **Local/Logs** or **%LOCALAPPDATA%/Scarlet Dawn/Logs**. Check any log for personal paths before sharing it. If Windows Security reports a threat, keep protection enabled and leave the file blocked.
+
 In **Settings → Controls → Gamepad (XInput)**, each player can independently invert vertical aim on both sticks. Menu navigation is unchanged.
 
 Med siktet **Original** visar handkontrollsläget en ring med punkt. Du kan välja ett annat sikte eller stänga av det under **Crosshair**.

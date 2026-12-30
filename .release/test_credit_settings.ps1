@@ -13,6 +13,19 @@ try {
     $settings = Get-ScarletSettings $root
     Assert ($settings.CreditMode -eq 'FreePlay' -and $settings.CreditBudget -eq 3) 'Legacy settings did not default to Free Play.'
 
+    Assert ($settings.CoinsPerCredit -eq 1) 'Expected one coin per credit for legacy settings.'
+    foreach ($rate in 1,2,3,4) {
+        $settings.CoinsPerCredit=$rate
+        Save-ScarletSettings $root $settings
+        Assert ((Get-ScarletSettings $root).CoinsPerCredit -eq $rate) 'Coin ratio not preserved.'
+    }
+    foreach ($rate in 0,5,'2',2.5,$null) {
+        $settings.CoinsPerCredit=$rate
+        $failed=$false
+        try { Save-ScarletSettings $root $settings } catch { $failed=$true }
+        Assert $failed 'Invalid coin ratio accepted.'
+    }
+    $settings.CoinsPerCredit=1
     foreach ($case in @(
         @{ Mode='Manual'; Budget=3 },
         @{ Mode='Budget'; Budget=1 },

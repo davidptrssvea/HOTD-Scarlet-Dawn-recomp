@@ -190,6 +190,30 @@ int main(void)
 
     eventCount = 0;
     RECT viewport = {0, 0, 1000, 600};
+    assert(!absoluteAim[0] && !absoluteAim[1]);
+    for (unsigned p=0; p<2; ++p) {
+        absoluteAim[p]=true;
+        for (unsigned right=0; right<2; ++right) {
+            XINPUT_GAMEPAD stick={0};
+            if (right) { stick.sThumbRX=24000; stick.sThumbRY=24000; }
+            else { stick.sThumbLX=24000; stick.sThumbLY=24000; }
+            applyGamepad(p,&stick,&viewport,0);
+            assert(guns[p].point.x==999 && guns[p].point.y==(p ? 599 : 0));
+            stick=(XINPUT_GAMEPAD){.sThumbLX=-32768};
+            applyGamepad(p,&stick,&viewport,0.05);
+            assert(guns[p].point.x==0 && guns[p].point.y==300);
+            stick=(XINPUT_GAMEPAD){.sThumbRY=20000};
+            applyGamepad(p,&stick,&viewport,0);
+            LONG y=guns[p].point.y;
+            assert(p ? y>300 : y<300);
+            applyGamepad(p,&stick,&viewport,0.05);
+            assert(guns[p].point.y==y);
+            applyGamepad(p,&(XINPUT_GAMEPAD){.sThumbLX=3000},&viewport,0.05);
+            assert(guns[p].point.x==500 && guns[p].point.y==300);
+        }
+        absoluteAim[p]=false;
+        assert(!absoluteAim[1-p]);
+    }
     for (unsigned p=0; p<2; ++p) {
         for (int stick=0; stick<2; ++stick) {
             XINPUT_GAMEPAD vertical={0};
@@ -289,7 +313,20 @@ int main(void)
     assert(!ScarletPayGameCost(NULL,0,-1) && !ScarletPayGameCost(NULL,0,3));
     assert(ScarletPayGameCost(NULL,0,1) && ScarletPayGameCost(NULL,1,1));
     assert(ScarletIsZeroCredit(NULL) && !ScarletIsGameCostEnough(NULL,1,1));
+    for (coinsPerCredit=1; coinsPerCredit<=4; ++coinsPerCredit) {
+        for (unsigned i=1;i<coinsPerCredit;++i) {
+            insertCredit();
+            assert(ScarletIsZeroCredit(NULL));
+        }
+        insertCredit();
+        assert(ScarletGetCredit(NULL)==1 && !partialCoins);
+        assert(ScarletPayGameCost(NULL,0,1));
+    }
+    coinsPerCredit=1;
     for (unsigned i=0; i<MAX_CREDITS+1; ++i) insertCredit();
+    coinsPerCredit=2;
+    insertCredit();
+    assert(partialCoins==0);
     assert(ScarletGetCredit(NULL) == MAX_CREDITS && !ScarletGetAddableCoin(NULL));
 
     creditMode = CREDIT_BUDGET;

@@ -115,8 +115,8 @@ function Get-ScarletSettings([string]$Root) {
     $settings = @{ Resolution='1280x720'; Scale=75; Quality=0; Language='Game default'; Display='Windowed'; CrtAspect='Fit'; VSync=$false; StereoFix=([IO.File]::Exists((Join-Path $Root ('Local/Audio/'+$ScarletStereoName))) -and [IO.File]::Exists((Join-Path $Root 'Local/Audio/NewProject.stereo.acf')))
         MouseRight='Default'; MouseMiddle='Default'; MouseReloadR=$false
         InputMode='Mouse'; Gun1='auto'; Gun2='disabled'; BorderWidth=50; OffscreenReload=$true
-        SindenSwitchWeaponOnReload=$false; MuteCreditSounds=$false; CreditMode='FreePlay'; CreditBudget=3
-        ReticleStyle='Original'; ReticleSize=2; ReticleColor='White'; GamepadSensitivity=100; InvertY1=$false; InvertY2=$false
+        SindenSwitchWeaponOnReload=$false; MuteCreditSounds=$false; CreditMode='FreePlay'; CreditBudget=3; CoinsPerCredit=1
+        ReticleStyle='Original'; ReticleSize=2; ReticleColor='White'; GamepadSensitivity=100; InvertY1=$false; InvertY2=$false; AbsoluteAim1=$false; AbsoluteAim2=$false
         JpacKeys=(Get-ScarletJpacDefaults) }
     $defaults=Get-ScarletAdvancedDefaults
     foreach ($key in $defaults.Keys) { $settings[$key]=$defaults[$key] }
@@ -154,6 +154,9 @@ function Assert-ScarletSettings($Settings) {
         $Settings.CrtAspect -notin 'Fit','Stretch' -or
         $Settings.VSync -isnot [bool] -or $Settings.StereoFix -isnot [bool] -or
         $Settings.InputMode -notin 'Mouse','Sinden','RawInput','Gamepad','Jpac','MouseGamepad','GamepadMouse' -or
+        $Settings.AbsoluteAim1 -isnot [bool] -or $Settings.AbsoluteAim2 -isnot [bool] -or
+        ($Settings.CoinsPerCredit -isnot [int] -and $Settings.CoinsPerCredit -isnot [long]) -or
+        $Settings.CoinsPerCredit -notin 1,2,3,4 -or
         $Settings.InvertY1 -isnot [bool] -or $Settings.InvertY2 -isnot [bool] -or
         $Settings.GamepadSensitivity -notin 50,75,100,125,150,175 -or
         $Settings.ReticleStyle -notin (Get-ScarletReticleStyles).Keys -or
@@ -1127,6 +1130,9 @@ function New-ScarletStartInfo([string]$Root, $Settings, [string]$ProgramRoot=$Ro
         'Budget' { 'Budget' }
         default { 'FreePlay' }
     }
+    $info.EnvironmentVariables['SCARLET_COINS_PER_CREDIT'] = [string]$Settings.CoinsPerCredit
+    $info.EnvironmentVariables['SCARLET_ABSOLUTE_P1'] = [string][int]$Settings.AbsoluteAim1
+    $info.EnvironmentVariables['SCARLET_ABSOLUTE_P2'] = [string][int]$Settings.AbsoluteAim2
     $info.EnvironmentVariables['SCARLET_CREDIT_BUDGET'] = [string]$Settings.CreditBudget
     $info.EnvironmentVariables['SCARLET_GUN_MODE'] = $Settings.InputMode
     $info.EnvironmentVariables['SCARLET_MOUSE_RIGHT'] = $Settings.MouseRight

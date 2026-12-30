@@ -13,6 +13,35 @@ using System.Reflection;
 
 internal static class Launcher
 {
+    private static void ReportFailure(string root, string script, int code, string details)
+    {
+        string summary = Path.GetFileName(script) + " exited with code " + code + ".";
+        string log = null;
+        foreach (string folder in new[] {
+            Path.Combine(root, "Local", "Logs"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scarlet Dawn", "Logs") })
+        {
+            try
+            {
+                Directory.CreateDirectory(folder);
+                string file = Path.Combine(folder, "Launcher-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") +
+                    "-" + Process.GetCurrentProcess().Id + ".log");
+                File.WriteAllText(file, summary + Environment.NewLine + details, Encoding.UTF8);
+                log = file;
+                break;
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        if (details.Contains("PSSecurityException") || details.Contains("UnauthorizedAccess"))
+            summary += "\nWindows denied access. Check the script policy and Windows Security protection history.";
+        string first = details.Trim().Split('\r', '\n')[0];
+        if (first.Length > 300) first = first.Substring(0, 300) + "...";
+        MessageBox.Show(summary + "\n\n" + first + "\n\n" +
+            (log == null ? "Could not write a launcher log." : "Details saved to\n" + log),
+            "Scarlet Dawn", MessageBoxButtons.OK, MessageBoxIcon.Error);
+    }
+
     [STAThread]
     private static int Main(string[] args)
     {
@@ -40,7 +69,7 @@ internal static class Launcher
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = managed,
-                RedirectStandardError = managed
+                RedirectStandardError = true
             };
             if (managed)
             {
@@ -49,7 +78,21 @@ internal static class Launcher
             }
             using (Process child = Process.Start(start))
             {
-                if (!managed) return 0;
+                if (!managed)
+                {
+                    // Drain errors while the hidden child runs. Never report success
+                    // just because PowerShell itself started.
+                    var details = new StringBuilder();
+                    child.ErrorDataReceived += (sender, line) => {
+                        if (line.Data != null && details.Length < 32768)
+                            details.AppendLine(line.Data.Substring(0, Math.Min(line.Data.Length, 32768 - details.Length)));
+                    };
+                    child.BeginErrorReadLine();
+                    child.WaitForExit();
+                    if (child.ExitCode != 0)
+                        ReportFailure(root, script, child.ExitCode, details.ToString());
+                    return child.ExitCode;
+                }
                 using (var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)))
                 using (var errors = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false)))
                 {

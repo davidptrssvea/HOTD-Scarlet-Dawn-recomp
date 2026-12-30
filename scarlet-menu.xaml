@@ -119,6 +119,10 @@
                         <TextBlock Text="Credit mode"/>
                         <ComboBox Name="CreditMode" AutomationProperties.Name="Credit mode"/>
                         <TextBlock Name="CreditHint" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
+                        <StackPanel Name="CoinRatePanel" Visibility="Collapsed">
+                            <TextBlock Text="Coins per credit"/>
+                            <ComboBox Name="CoinsPerCredit" AutomationProperties.Name="Coins per credit"/>
+                        </StackPanel>
                         <StackPanel Name="CreditBudgetPanel" Visibility="Collapsed">
                             <TextBlock Text="Starting credits"/>
                             <ComboBox Name="CreditBudget" AutomationProperties.Name="Starting credits" MaxDropDownHeight="240"/>
@@ -173,7 +177,10 @@
                             <CheckBox Name="MouseReloadR" Content="Press R to reload"/>
                         </StackPanel>
                         <StackPanel Name="GamepadPanel" Visibility="Collapsed">
-                            <TextBlock Text="Gamepad aim speed"/>
+                            <CheckBox Name="AbsoluteAim1" Content="Absolute aim for Player 1"/>
+                            <CheckBox Name="AbsoluteAim2" Content="Absolute aim for Player 2"/>
+                            <TextBlock Text="Absolute aim follows the stick and returns to centre when released." TextWrapping="Wrap"/>
+                            <TextBlock Text="Aim speed (relative only)"/>
                             <ComboBox Name="GamepadSensitivity" AutomationProperties.Name="Gamepad aim speed"/>
                             <CheckBox Name="InvertY1" Content="Invert Y axis for Player 1"/>
                             <CheckBox Name="InvertY2" Content="Invert Y axis for Player 2"/>
