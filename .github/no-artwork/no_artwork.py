@@ -197,6 +197,8 @@ def one(z, suffix):
 
 def variant(z):
  if z.testzip() or len(set(z.namelist()))!=len(z.namelist()): raise ValueError('Invalid input archive')
+ if any(b'# SIG # Begin signature block' in z.read(n) for n in z.namelist() if n.lower().endswith('.ps1')):
+  raise ValueError('Build both editions before Authenticode signing. Editing a signed script invalidates it.')
  code=one(z,('startmenu.ps1','scarlet-menu.ps1','tc5-menu.ps1'))
  raw=z.read(code)
  s=ps(raw.decode('utf-8-sig'))
