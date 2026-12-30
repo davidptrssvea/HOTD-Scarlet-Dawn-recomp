@@ -514,7 +514,9 @@ function Add-HotdUpdater($Window, $MainPage, [string]$App) {
         if ($state.Requested -and $state.Release) { $state.Requested=$false; & $showRelease }
     }.GetNewClosure())
     $button.Add_Click({ if ($state.Release) { & $showRelease } else { $state.Requested=$true; & $check } }.GetNewClosure())
-    $Window.Add_ContentRendered({ & $check }.GetNewClosure())
+    if ($env:SVEAKUNGEN_MANUAL_UPDATES -ne '1') {
+        $Window.Add_ContentRendered({ & $check }.GetNewClosure())
+    }
     $Window.Add_Closed({ $timer.Stop(); $client.Dispose() }.GetNewClosure())
 }
 

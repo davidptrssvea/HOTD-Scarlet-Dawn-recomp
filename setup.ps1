@@ -92,7 +92,11 @@ function New-BuilderPathDialog([string]$Edition,[string]$DumpPath,[string]$Insta
         $status.ForeColor=$form.ForeColor
         $status.Text=if($portable.Checked){'Move the entire folder to keep your data.'}else{'Choose a writable folder for the game.'}
     }.GetNewClosure())
-    $status.Text='Choose a writable folder for the game.'
+    $status.Text=if($env:SVEAKUNGEN_MANUAL_UPDATES -eq '1'){
+        'The menu checks for updates manually. Your files stay local.'
+    }else{
+        'The menu checks GitHub for updates at startup. See PRIVACY.md for manual checks.'
+    }
     foreach($btn in $ok,$cancel,$controls.DumpPathBrowse,$controls.InstallDirBrowse){
         $btn.FlatStyle='Flat'
         $btn.FlatAppearance.BorderSize=0

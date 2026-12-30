@@ -23,16 +23,25 @@ manifest_path = root / "package-manifest.json"
 manifest_json = json.dumps(manifest, indent=2) + "\n"
 if manifest_path.exists() and b"\r\n" in manifest_path.read_bytes():
     manifest_json = manifest_json.replace("\n", "\r\n")
-manifest_path.write_bytes(manifest_json.encode("utf-8"))
-output = root / "dist" / f"{name}-{tag}.zip"
-output.parent.mkdir(exist_ok=True)
-paths = sorted((*program, "Setup.cmd", "setup.ps1", "recomplauncher.json", manifest_path.name))
-with ZipFile(output, "w") as archive:
-    for path in paths:
-        info = ZipInfo(f"{name}/{path}", (2026, 11, 17, 0, 0, 0))
-        info.external_attr = 0o100644 << 16
-        archive.writestr(info, (root / path).read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
-with ZipFile(output) as archive:
-    if archive.namelist() != [f"{name}/{path}" for path in paths] or archive.testzip() is not None:
-        raise ValueError("The generated release archive failed its integrity check.")
-print(output)
+paths = sorted((*program, "LICENSE", "CODE_SIGNING.md", "PRIVACY.md", "DOWNLOAD.md",
+                "Setup.cmd", "setup.ps1", "recomplauncher.json", manifest_path.name))
+
+
+def build(directory):
+    output = directory / f"{name}-{tag}.zip"
+    output.parent.mkdir(exist_ok=True)
+    with ZipFile(output, "w") as archive:
+        for path in paths:
+            info = ZipInfo(f"{name}/{path}", (2026, 11, 17, 0, 0, 0))
+            info.external_attr = 0o100644 << 16
+            data = manifest_json.encode("utf-8") if path == manifest_path.name else (root / path).read_bytes()
+            archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
+    with ZipFile(output) as archive:
+        if archive.namelist() != [f"{name}/{path}" for path in paths] or archive.testzip() is not None:
+            raise ValueError("The generated release archive failed its integrity check.")
+    return output
+
+
+if __name__ == "__main__":
+    manifest_path.write_bytes(manifest_json.encode("utf-8"))
+    print(build(root / "dist"))

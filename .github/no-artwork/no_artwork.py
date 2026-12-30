@@ -195,12 +195,20 @@ def one(z, suffix):
  (n,)=[n for n in z.namelist() if n.lower().endswith(suffix)]
  return n
 
+def scarlet_script(name, raw):
+ if name=='scarlet-menu.ps1':
+  return (b'\xef\xbb\xbf' if raw.startswith(b'\xef\xbb\xbf') else b'')+ps(raw.decode('utf-8-sig')).encode()
+ if name!='scarlet-update.ps1': raise ValueError(name)
+ raw=change(raw,b'"$($Game.Bundle)-$($Release.tag_name).zip"',b'"No-Artwork-$($Game.Bundle)-$($Release.tag_name).zip"')
+ return change(raw,b'/$($game.Bundle)-$tag.zip',b'/No-Artwork-$($game.Bundle)-$tag.zip')
+
 def variant(z):
  if z.testzip() or len(set(z.namelist()))!=len(z.namelist()): raise ValueError('Invalid input archive')
+ if any(b'# SIG # Begin signature block' in z.read(n) for n in z.namelist() if n.lower().endswith('.ps1')):
+  raise ValueError('Build both editions before Authenticode signing. Editing a signed script invalidates it.')
  code=one(z,('startmenu.ps1','scarlet-menu.ps1','tc5-menu.ps1'))
  raw=z.read(code)
- s=ps(raw.decode('utf-8-sig'))
- patch={code:(b'\xef\xbb\xbf' if raw.startswith(b'\xef\xbb\xbf') else b'')+s.encode()}
+ patch={code:scarlet_script('scarlet-menu.ps1',raw)}
  if code.endswith('scarlet-menu.ps1'):
   m=one(z,'scarlet-menu.xaml')
   x,count=re.subn(b'iVBORw0KGgo[A-Za-z0-9+/=]{100000,}',base64.b64encode(blank),z.read(m))
@@ -212,8 +220,7 @@ def variant(z):
  if code.endswith('tc5-menu.ps1'):
   b=change(b,b"'Time-Crisis-5-Launcher-Setup.exe'",b"'No-Artwork-Time-Crisis-5-Launcher-Setup.exe'")
  else:
-  b=change(b,b'"$($Game.Bundle)-$($Release.tag_name).zip"',b'"No-Artwork-$($Game.Bundle)-$($Release.tag_name).zip"')
-  b=change(b,b'/$($game.Bundle)-$tag.zip',b'/No-Artwork-$($game.Bundle)-$tag.zip')
+  b=scarlet_script('scarlet-update.ps1',b)
  patch[n]=b
  if not code.endswith('tc5-menu.ps1'):
   m=one(z,'/package-manifest.json')

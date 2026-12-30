@@ -1,5 +1,9 @@
 # The House of the Dead · Scarlet Dawn PC
 
+[Downloads](DOWNLOAD.md) · [Code signing policy](CODE_SIGNING.md) · [Privacy and removal](PRIVACY.md) · [MIT license for original code](LICENSE)
+
+This independent project is preparing an application to SignPath Foundation. Releases remain unsigned unless the release notes explicitly identify signed files. Setup builds a private, modified game copy from your own files. The menu checks GitHub for updates at startup. See the privacy notice for the manual-only option.
+
 ## Verifying Windows downloads
 
 Microsoft Defender SmartScreen may warn about a new or unsigned build. Download from [this project's Releases](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/releases). In PowerShell, run `Get-FileHash .\YOUR-FILE -Algorithm SHA256` with the actual filename and compare it with the matching SHA-256 entry. If it differs, do not run the file.
@@ -239,3 +243,32 @@ Selecting Game default removes the recognized local text overlay on the next lau
 Run **Setup.cmd**, select the extracted game dump and a writable destination, then check **Portable installation**. For unattended setup, pass `-Portable` with `-DumpPath` and `-InstallDir`. Keep the entire installation folder together, including `portable.flag` and `Local`. Start the installed launcher after moving the folder. The portable game library is separate from the Windows library. Use Locate again for games on other drives if their drive letters change.
 
 Setup may use temporary files, logs and build tools on the host computer.
+
+
+## License and rights
+
+The MIT license below applies only to original project code that the maintainer has the right to license. Other authors retain their rights and any separate terms. The license grants no rights to the arcade game, game data, game-derived bytes in patch recipes, graphics, trademarks, third-party tools or user-provided files. This independent project is unaffiliated with the original publisher.
+
+```text
+MIT License
+
+Copyright (c) 2026 Sveakungen (davidptrssvea)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

@@ -1,0 +1,32 @@
+name: SignPath input review
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Rebuild Windows inputs from source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $mingw = Split-Path (Get-Command gcc.exe -ErrorAction Stop).Source
+          python -B .release/signpath_inputs.py --mingw $mingw
+          python -B .release/package.py
+          git diff --exit-code -- package-manifest.json
+          python -B .github/no-artwork/no_artwork.py (Get-Item dist/ScarletDawn-Local-Builder-*.zip).FullName
+          python -B .release/check_inputs.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: unsigned-scarlet-review
+          path: dist/signpath-inputs/
+          if-no-files-found: error
+          retention-days: 7
