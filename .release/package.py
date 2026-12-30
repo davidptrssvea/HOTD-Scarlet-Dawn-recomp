@@ -23,7 +23,8 @@ manifest_path = root / "package-manifest.json"
 manifest_json = json.dumps(manifest, indent=2) + "\n"
 if manifest_path.exists() and b"\r\n" in manifest_path.read_bytes():
     manifest_json = manifest_json.replace("\n", "\r\n")
-paths = sorted((*program, "Setup.cmd", "setup.ps1", "recomplauncher.json", manifest_path.name))
+paths = sorted((*program, "LICENSE", "CODE_SIGNING.md", "PRIVACY.md", "DOWNLOAD.md",
+                "Setup.cmd", "setup.ps1", "recomplauncher.json", manifest_path.name))
 
 
 def build(directory):

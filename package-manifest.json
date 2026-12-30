@@ -12,7 +12,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "edf459dc7de14a51452c5581ac16e1b269c4fc05683edade1e427f38769e0fe1"
+      "sha256": "566c01e8c2ea744d895ca4cb41af9fe8696cdeb3ad8caaad2c261ad4d746d81a"
     },
     {
       "path": "RELEASE-NOTES.md",
@@ -60,7 +60,7 @@
     },
     {
       "path": "scarlet-update.ps1",
-      "sha256": "6fe92a0df67833be75a2eeadbbcf3ce1b0292c9b019d11506e5bc84dc783eeee"
+      "sha256": "6022fb7a5e203438d463c098e25ba195429ac457dc3495914390e678cbd30ae3"
     },
     {
       "path": "scarlet-version.txt",

@@ -1,0 +1,13 @@
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters><parameter name="version" required="true" /></parameters>
+  <zip-file>
+    <pe-file path="Play Scarlet Dawn.exe" product-name="Scarlet Dawn PC Local Builder" product-version="${version}" file-version="${version}"><authenticode-sign /></pe-file>
+    <pe-file path="ScarletLightgun.dll" product-name="Scarlet Dawn PC Local Builder" product-version="${version}" file-version="${version}"><authenticode-sign /></pe-file>
+    <powershell-file path="setup.ps1"><authenticode-sign /></powershell-file>
+    <powershell-file path="scarlet-settings.ps1"><authenticode-sign /></powershell-file>
+    <powershell-file path="Standard/scarlet-menu.ps1"><authenticode-sign /></powershell-file>
+    <powershell-file path="Standard/scarlet-update.ps1"><authenticode-sign /></powershell-file>
+    <powershell-file path="No-Artwork/scarlet-menu.ps1"><authenticode-sign /></powershell-file>
+    <powershell-file path="No-Artwork/scarlet-update.ps1"><authenticode-sign /></powershell-file>
+  </zip-file>
+</artifact-configuration>

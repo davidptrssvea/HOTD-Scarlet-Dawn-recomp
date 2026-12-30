@@ -1,5 +1,22 @@
 # Windows release signing
 
+## SignPath application and unsigned inputs
+
+The manual **SignPath input review** workflow has read access only and does not request signatures. Run it from a reviewed commit. It compiles the EXE and DLL in a clean temporary directory from source. It then compares each staged PowerShell script with the matching Standard or No-Artwork package. Only the eight paths in [signpath.xml](signpath.xml) may be uploaded as unsigned review inputs. The checked-in PE files are used by the existing package comparison step only. They are never copied into the review artifact.
+
+To reproduce on Windows with Visual Studio, PowerShell 7, Python 3.12+ and MinGW-w64 x64 on PATH, use a fresh checkout and run these commands from its root.
+
+~~~powershell
+python -B .release/signpath_inputs.py --mingw (Split-Path (Get-Command gcc.exe).Source)
+python -B .release/package.py
+python -B .github/no-artwork/no_artwork.py (Get-Item dist/ScarletDawn-Local-Builder-*.zip).FullName
+python -B .release/check_inputs.py
+~~~
+
+After provider review, configure the GitHub connector, project, signing roles and artifact configuration. Use the four-part product version, for example 1.0.31.0, as the required version parameter. Verify project identity, commit, job origin and approvals. The connector, signature request and signed output integration are intentionally inactive. The two editions must use their own signed menu and updater with shared signed binaries and common scripts. Refresh the DLL recipe and package manifest before generating final checksums. Recheck on an Internet-marked first launch. Do not publish the review inputs or sign the locally modified game.
+
+## Separate option with a maintainer-owned certificate
+
 This is a local release preparation step. The current GitHub workflows still build unsigned packages. Keep signed builds out of the unsigned upload workflow.
 
 Use a reviewed clean checkout on a dedicated Windows signing machine. Verify the launcher rebuild against the tagged source first. Use the Windows SDK SignTool and a publicly trusted code-signing certificate with an accessible private key in CurrentUser\My. Keep keys outside the repository. Set the three environment variables below to the absolute SignTool path, certificate thumbprint and provider's RFC 3161 endpoint.
