@@ -1,14 +1,14 @@
 {
   "format": 1,
-  "version": "v1.0.30",
+  "version": "v1.0.31",
   "files": [
     {
       "path": "Launcher.cs",
-      "sha256": "f29551922109653003d4a156b244e0c1d076f546c7ecb288dd0f678bdbf94789"
+      "sha256": "e54951da5fc85c75d8c61a1b39a431559ee82cd37977437f02b104bc0ee32470"
     },
     {
       "path": "Play Scarlet Dawn.exe",
-      "sha256": "f0a636a5dd91ab43c4990e177b83d735b2e83a96bc5d66db0946a2d0e1e8a256"
+      "sha256": "2defecf989ffb045665b61d0f79fea3d5a8a92e2f4fc31805f44a034aace1007"
     },
     {
       "path": "README.md",
@@ -16,7 +16,7 @@
     },
     {
       "path": "RELEASE-NOTES.md",
-      "sha256": "f42023b37fce13a6bade32831700e3dd753c14f3d965f3be4c2c44fca6abf8e0"
+      "sha256": "3ef0868e37607b5f2b7c733dd711615f51f05da995d523873a4f66711397a9ea"
     },
     {
       "path": "ScarletLightgun.dll",
@@ -44,7 +44,7 @@
     },
     {
       "path": "scarlet-menu.ps1",
-      "sha256": "958a185dd58baa5562d2c4ccc72b16ee0ea785e48cca4a90610c37fc96c1327c"
+      "sha256": "d3707af4ffd1ce167de03a188f677a7e0f8dfc7de97ce4020bea08c52f113e57"
     },
     {
       "path": "scarlet-menu.xaml",
@@ -64,7 +64,7 @@
     },
     {
       "path": "scarlet-version.txt",
-      "sha256": "86fd1e1d7325ec1656fdd3ef7c9f8706333263fd87f2c424e3eba8e6cea2c545"
+      "sha256": "977edca26a17db93feda38579e9b0bc0ff8de50944926a8a3f709dc5750d1beb"
     }
   ]
 }

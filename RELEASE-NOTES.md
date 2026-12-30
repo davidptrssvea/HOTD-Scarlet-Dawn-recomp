@@ -1,16 +1,17 @@
-# Scarlet Dawn v1.0.30 for Windows
+# Scarlet Dawn v1.0.31 for Windows
 
-## Local co-op with a mouse and a gamepad
+- **Launcher diagnostics (#28)** — If the menu script fails to start, the standalone launcher now reports the failure and saves details in Local/Logs, with a fallback under %LOCALAPPDATA%/Scarlet Dawn/Logs. This helps diagnose a silent exit. It cannot restore quarantined files or resolve every startup failure.
+- **Absolute gamepad aim (#29)** — In Settings → Controls, enable Absolute aim independently for each XInput player. Either stick works. Release it to centre the crosshair. This also works in both mouse + gamepad co-op modes. Relative aim remains the default.
+- **Coins per credit (#19)** — Select Manual credits and choose 1–4 coins per shared credit. The default is one. Free Play and the fixed credit budget are unchanged.
+- Both editions include the native Windows title bar styling from Sveakungen Arcade 0.2.3.
 
-Choose **Settings → Controls → Input mode** and select **P1 Mouse + P2 Gamepad** or **P1 Gamepad + P2 Mouse**. Save and restart the game. P1 joins first.
+## Updating from v1.0.30
 
-- **Mouse** — Press **1** for P1 or **2** for P2. Left click fires, right click switches weapons and middle click reloads by default. Your custom buttons and optional R reload follow the mouse player.
-- **XInput controller** — Press **Menu / Start** to join. Aim with either stick, fire with **RT / A**, reload with **X / LB** and switch weapons with **Y / RB**. The assigned player keeps the controller slot after a reconnect.
+Choose **Updates → Download and install**. If the launcher will not open, extract the matching Local Builder ZIP into a separate folder. Run Setup.cmd and select your existing installation folder containing Game and Local. Keep the same edition to preserve your choice of menu style.
 
-## Windows launcher repair
+- **ScarletDawn-Local-Builder-v1.0.31.zip** includes the standard artwork.
+- **No-Artwork-ScarletDawn-Local-Builder-v1.0.31.zip** is the custom artwork edition.
 
-The launcher was rebuilt from the included C# source after Microsoft Defender flagged the previous executable. It now requests RemoteSigned instead of Bypass for its PowerShell process and reports a missing menu or setup script. This does not change system-wide policy.
+If Windows Security flags a file, keep it blocked and report the exact filename and detection name in #24. Do not disable protection. See the [verification instructions](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/blob/v1.0.31/README.md) for checksums and GitHub build attestations.
 
-Use **Updates → Download and install**. If the previous launcher was quarantined, extract the new ZIP to a separate folder, run **Setup.cmd** and select the existing installation folder containing **Game** and **Local**. Keep the same edition to preserve your artwork preference. Leave antivirus protection enabled. If the new file is flagged, please report the detection name and security intelligence version.
-
-Choose **ScarletDawn-Local-Builder-v1.0.30.zip** for Standard or **No-Artwork-ScarletDawn-Local-Builder-v1.0.30.zip** for the custom artwork edition. A fresh installation requires your own complete, extracted Scarlet Dawn (2018) Export dump. No game assets are included.
+A fresh installation requires your own complete, extracted Scarlet Dawn (2018) Export game data. No game assets are included.

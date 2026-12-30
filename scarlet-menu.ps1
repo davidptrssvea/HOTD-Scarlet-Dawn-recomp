@@ -530,19 +530,35 @@ function Set-ArcadeHome($Window) {
     $window.Content.Height = [Math]::Floor(694 * $fit)
     $window.SizeToContent = 'WidthAndHeight'
     $window.Background = '#0E0F1D'
-    # Native Windows caption and system menu, including when artwork is hidden.
+    # Native Windows caption. Preserve the system menu, keyboard and Snap behavior.
     try {
-        if(!('LauncherUI.ArcadeCaption' -as [type])){
-            Add-Type -Name ArcadeCaption -Namespace LauncherUI -MemberDefinition @'
+        if(!('LauncherUI.SveaTitleBar' -as [type])){
+            Add-Type -Name SveaTitleBar -Namespace LauncherUI -MemberDefinition @'
+// Windows uses COLORREF (BGR). Keep native system buttons and hit testing.
 [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
-public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int bytes);
+private static extern int DwmSetWindowAttribute(System.IntPtr hwnd, int attribute, ref int value, int bytes);
+public static int LastResult = int.MinValue;
+public static void Apply(System.IntPtr hwnd, bool contrast)
+{
+    if (hwnd == System.IntPtr.Zero) return;
+    try {
+        int dark = contrast ? 0 : 1;
+        int caption = contrast ? -1 : 0x140502;
+        int text = contrast ? -1 : 0xFFFAF8;
+        int border = contrast ? -1 : 0x543C26;
+        DwmSetWindowAttribute(hwnd, 20, ref dark, 4);
+        LastResult = DwmSetWindowAttribute(hwnd, 35, ref caption, 4)
+                   | DwmSetWindowAttribute(hwnd, 36, ref text, 4)
+                   | DwmSetWindowAttribute(hwnd, 34, ref border, 4);
+    } catch (System.DllNotFoundException) {
+    } catch (System.EntryPointNotFoundException) {}
+}
 '@
         }
         $window.Add_SourceInitialized({
             param($sender,$eventArgs)
             $handle=[Windows.Interop.WindowInteropHelper]::new($sender).Handle
-            $dark=1
-            [void][LauncherUI.ArcadeCaption]::DwmSetWindowAttribute($handle,20,[ref]$dark,4)
+            [LauncherUI.SveaTitleBar]::Apply($handle,[Windows.SystemParameters]::HighContrast)
         })
     } catch { Write-Verbose $_.Exception.Message }
     $panel=$Window.FindName('MainPage')

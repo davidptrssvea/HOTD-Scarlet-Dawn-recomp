@@ -8,8 +8,8 @@ using System.Reflection;
 [assembly: AssemblyTitle("Scarlet Dawn Launcher")]
 [assembly: AssemblyDescription("Launch Scarlet Dawn or prepare a local installation for RecompLauncher")]
 [assembly: AssemblyProduct("Scarlet Dawn PC Local Builder")]
-[assembly: AssemblyVersion("1.0.30.0")]
-[assembly: AssemblyFileVersion("1.0.30.0")]
+[assembly: AssemblyVersion("1.0.31.0")]
+[assembly: AssemblyFileVersion("1.0.31.0")]
 
 internal static class Launcher
 {
