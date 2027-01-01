@@ -1,26 +1,26 @@
 {
   "format": 1,
-  "version": "v1.0.31",
+  "version": "v1.0.32",
   "files": [
     {
       "path": "Launcher.cs",
-      "sha256": "e54951da5fc85c75d8c61a1b39a431559ee82cd37977437f02b104bc0ee32470"
+      "sha256": "9f34a614f2f0712a59bc21ef296f7f33b15ffe01a9a216103c53dedd5d5b1d28"
     },
     {
       "path": "Play Scarlet Dawn.exe",
-      "sha256": "2defecf989ffb045665b61d0f79fea3d5a8a92e2f4fc31805f44a034aace1007"
+      "sha256": "0f3285699878d01e1c1bd079f42fd8a1176c76926f5a7f46e7d0dcd5eeb380ac"
     },
     {
       "path": "README.md",
-      "sha256": "566c01e8c2ea744d895ca4cb41af9fe8696cdeb3ad8caaad2c261ad4d746d81a"
+      "sha256": "f91dadb197c4bad154ca0dfbada3e412613abc3dfa11fc889bb633f8cf262440"
     },
     {
       "path": "RELEASE-NOTES.md",
-      "sha256": "3ef0868e37607b5f2b7c733dd711615f51f05da995d523873a4f66711397a9ea"
+      "sha256": "d19fcc5b15b05849367cf1aee80430a7378c8e028f763c5d174abe4b0c29d43d"
     },
     {
       "path": "ScarletLightgun.dll",
-      "sha256": "41f6a55b3f14e48aef9365df00af4027ff6684b68c5853693e599ee1187e2069"
+      "sha256": "320da7f259c86a779bc07620729885aa0894989e6919c75b69083f44891c6caf"
     },
     {
       "path": "build-scarlet-lightgun-patch.py",
@@ -36,19 +36,19 @@
     },
     {
       "path": "scarlet-lightgun-patch.json",
-      "sha256": "13217a62109a972363f1dc48a7205d522ce112573275103a8a618de32d50caac"
+      "sha256": "90ab016d3a458eb00d092e507a71f1ea1f4a711b12c8a596a8a28eeb88557808"
     },
     {
       "path": "scarlet-lightgun.c",
-      "sha256": "29237621bbb4929cc7f6bdecaedccb5c20eb59864313346254bfe9182aa8cabc"
+      "sha256": "5d08cd9106321fd60ea3990141c129735a478f481a5f0f1659324f3bae709022"
     },
     {
       "path": "scarlet-menu.ps1",
-      "sha256": "d3707af4ffd1ce167de03a188f677a7e0f8dfc7de97ce4020bea08c52f113e57"
+      "sha256": "5ad7effb45fd01f0a69840e56c1d0be3edb966c6ea306cc1542401f3e70c7098"
     },
     {
       "path": "scarlet-menu.xaml",
-      "sha256": "ed8c25b1a774fbd86bd48fef3fc07c334b6326ebaef8e7eaba211364ed71aa48"
+      "sha256": "c40fcc2b04d3a0a465a000875165305a204ddec5339c160b93c2fdf77fde450b"
     },
     {
       "path": "scarlet-reticle.h",
@@ -56,7 +56,7 @@
     },
     {
       "path": "scarlet-settings.ps1",
-      "sha256": "29f73d8549abf2c9ca56970473c65420e28348f7da17519d21f8318596e33a80"
+      "sha256": "2cad3a2eecddbd8f73e718fb74a696ce8f66b4b01f65cc22c36504421485e1fb"
     },
     {
       "path": "scarlet-update.ps1",
@@ -64,7 +64,7 @@
     },
     {
       "path": "scarlet-version.txt",
-      "sha256": "977edca26a17db93feda38579e9b0bc0ff8de50944926a8a3f709dc5750d1beb"
+      "sha256": "d2b6daeed840627abf2f511d31f421be4507afb2fa73efaf9b231119b0889f95"
     }
   ]
 }

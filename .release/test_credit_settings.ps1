@@ -13,6 +13,21 @@ try {
     $settings = Get-ScarletSettings $root
     Assert ($settings.CreditMode -eq 'FreePlay' -and $settings.CreditBudget -eq 3) 'Legacy settings did not default to Free Play.'
 
+    Assert (!$settings.LinearAim1 -and !$settings.LinearAim2) 'Linear aim must default off on upgrade.'
+    foreach ($p in 1,2) {
+        $settings.LinearAim1=($p -eq 1)
+        $settings.LinearAim2=($p -eq 2)
+        Save-ScarletSettings $root $settings
+        $saved=Get-ScarletSettings $root
+        Assert ($saved.LinearAim1 -eq ($p -eq 1) -and $saved.LinearAim2 -eq ($p -eq 2)) 'Linear aim was not saved per player.'
+        Assert (!$saved.AbsoluteAim1 -and !$saved.AbsoluteAim2) 'Remembering a preference switched the aiming mode.'
+    }
+    $settings.LinearAim1='false'
+    $failed=$false
+    try { Save-ScarletSettings $root $settings } catch { $failed=$true }
+    Assert $failed 'A string was accepted as a linear aim toggle.'
+    $settings.LinearAim1=$false
+
     Assert ($settings.CoinsPerCredit -eq 1) 'Expected one coin per credit for legacy settings.'
     foreach ($rate in 1,2,3,4) {
         $settings.CoinsPerCredit=$rate

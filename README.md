@@ -183,6 +183,8 @@ Välj **Gamepad (XInput)** under **Settings → Controls** och spara. Läget st�
 
 In **Settings → Controls**, turn on **Absolute aim** for either gamepad player to map stick position directly to the screen. Release the stick to return to the centre. Either stick works. Aim speed affects relative aiming only. Both players keep relative aiming by default.
 
+With **Absolute aim** enabled, you can select **Linear aim** separately for each player. This removes the launcher's deadzone and maps each axis directly. Half stick travel moves the sight halfway from the centre to that edge. Controller drift can move the sight, and sticks with a circular gate may have trouble reaching corners. Leave Linear aim off to keep the original deadzone and corner mapping.
+
 Under **Manual credits**, choose **Coins per credit** (1–4). Both players share the credit balance and any partial credit for this session. Free Play and the starting credit budget are unaffected.
 
 If the menu fails to load, look for a Launcher log in **Local/Logs** or **%LOCALAPPDATA%/Scarlet Dawn/Logs**. Check any log for personal paths before sharing it. If Windows Security reports a threat, keep protection enabled and leave the file blocked.

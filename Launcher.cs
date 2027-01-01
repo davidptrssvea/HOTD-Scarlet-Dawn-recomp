@@ -8,14 +8,27 @@ using System.Reflection;
 [assembly: AssemblyTitle("Scarlet Dawn Launcher")]
 [assembly: AssemblyDescription("Launch Scarlet Dawn or prepare a local installation for RecompLauncher")]
 [assembly: AssemblyProduct("Scarlet Dawn PC Local Builder")]
-[assembly: AssemblyVersion("1.0.31.0")]
-[assembly: AssemblyFileVersion("1.0.31.0")]
+[assembly: AssemblyVersion("1.0.32.0")]
+[assembly: AssemblyFileVersion("1.0.32.0")]
 
 internal static class Launcher
 {
+    private static string FailureHint(string details)
+    {
+        if (details.Contains("PSSecurityException") ||
+            (details.Contains("UnauthorizedAccess") && details.Contains("SecurityError")))
+            return "PowerShell blocked a script. Check the log for signature or execution policy errors (#28, #32). " +
+                "Keep Windows protection enabled. If reporting this, share the error and FullyQualifiedErrorId with private paths removed.";
+        if (details.Contains("UnauthorizedAccess"))
+            return "Windows denied access. Check file permissions and Windows Security protection history.";
+        return "";
+    }
+
     private static void ReportFailure(string root, string script, int code, string details)
     {
         string summary = Path.GetFileName(script) + " exited with code " + code + ".";
+        string hint = FailureHint(details);
+        if (hint.Length != 0) summary += "\n" + hint;
         string log = null;
         foreach (string folder in new[] {
             Path.Combine(root, "Local", "Logs"),
@@ -33,9 +46,7 @@ internal static class Launcher
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
-        if (details.Contains("PSSecurityException") || details.Contains("UnauthorizedAccess"))
-            summary += "\nWindows denied access. Check the script policy and Windows Security protection history.";
-        string first = details.Trim().Split('\r', '\n')[0];
+        string first = details.Trim().Replace("\r", "").Replace("\n", " ");
         if (first.Length > 300) first = first.Substring(0, 300) + "...";
         MessageBox.Show(summary + "\n\n" + first + "\n\n" +
             (log == null ? "Could not write a launcher log." : "Details saved to\n" + log),

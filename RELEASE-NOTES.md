@@ -1,17 +1,17 @@
-# Scarlet Dawn v1.0.31 for Windows
+# Scarlet Dawn v1.0.32 for Windows
 
-- **Launcher diagnostics (#28)** — If the menu script fails to start, the standalone launcher now reports the failure and saves details in Local/Logs, with a fallback under %LOCALAPPDATA%/Scarlet Dawn/Logs. This helps diagnose a silent exit. It cannot restore quarantined files or resolve every startup failure.
-- **Absolute gamepad aim (#29)** — In Settings → Controls, enable Absolute aim independently for each XInput player. Either stick works. Release it to centre the crosshair. This also works in both mouse + gamepad co-op modes. Relative aim remains the default.
-- **Coins per credit (#19)** — Select Manual credits and choose 1–4 coins per shared credit. The default is one. Free Play and the fixed credit budget are unchanged.
-- Both editions include the native Windows title bar styling from Sveakungen Arcade 0.2.3.
+- **Linear gamepad aim (#29)** is available separately for each XInput player, including both mouse and gamepad co-op modes. Open Settings > Controls and enable Absolute aim, then Linear aim for the gamepad player. Each axis follows stick position directly without a launcher deadzone. The original mapping stays available and all existing aim choices are preserved.
+- **Startup diagnostics (#28, #32)** now distinguish common PowerShell security errors from other access failures. The dialog shows more of the message and points to the log. When reporting an error, include the FullyQualifiedErrorId and remove private paths.
 
-## Updating from v1.0.30
+Linear aim can expose stick drift. A circular stick gate can limit corner reach. Turn Linear aim off if you prefer the original corner mapping. Testing used simulated XInput in both co-op player orders.
 
-Choose **Updates → Download and install**. If the launcher will not open, extract the matching Local Builder ZIP into a separate folder. Run Setup.cmd and select your existing installation folder containing Game and Local. Keep the same edition to preserve your choice of menu style.
+## Updating from v1.0.31
 
-- **ScarletDawn-Local-Builder-v1.0.31.zip** includes the standard artwork.
-- **No-Artwork-ScarletDawn-Local-Builder-v1.0.31.zip** is the custom artwork edition.
+Choose **Updates > Download and install**. For a manual update, extract the matching Local Builder ZIP into a separate folder. Run Setup.cmd and select your existing installation containing Game and Local.
 
-If Windows Security flags a file, keep it blocked and report the exact filename and detection name in #24. Do not disable protection. See the [verification instructions](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/blob/v1.0.31/README.md) for checksums and GitHub build attestations.
+- **ScarletDawn-Local-Builder-v1.0.32.zip** includes the standard artwork.
+- **No-Artwork-ScarletDawn-Local-Builder-v1.0.32.zip** is the custom artwork edition.
 
-A fresh installation requires your own complete, extracted Scarlet Dawn (2018) Export game data. No game assets are included.
+**Signing status** - This release is unsigned. Windows may still block Internet-marked scripts. Keep security protections enabled and leave flagged files blocked. See the [verification guide](https://github.com/davidptrssvea/HOTD-Scarlet-Dawn-recomp/blob/v1.0.32/DOWNLOAD.md).
+
+A new installation requires your own complete, extracted Scarlet Dawn (2018) Export game data. No game assets are included.

@@ -178,8 +178,10 @@
                         </StackPanel>
                         <StackPanel Name="GamepadPanel" Visibility="Collapsed">
                             <CheckBox Name="AbsoluteAim1" Content="Absolute aim for Player 1"/>
+                            <CheckBox Name="LinearAim1" Margin="20,2,0,6" Content="Linear aim for P1 (no deadzone)" IsEnabled="{Binding IsChecked, ElementName=AbsoluteAim1}"/>
                             <CheckBox Name="AbsoluteAim2" Content="Absolute aim for Player 2"/>
-                            <TextBlock Text="Absolute aim follows the stick and returns to centre when released." TextWrapping="Wrap"/>
+                            <CheckBox Name="LinearAim2" Margin="20,2,0,6" Content="Linear aim for P2 (no deadzone)" IsEnabled="{Binding IsChecked, ElementName=AbsoluteAim2}"/>
+                            <TextBlock Text="Linear aim maps each axis directly. Stick drift may move the sight. Leave it off for easier corner aiming." TextWrapping="Wrap"/>
                             <TextBlock Text="Aim speed (relative only)"/>
                             <ComboBox Name="GamepadSensitivity" AutomationProperties.Name="Gamepad aim speed"/>
                             <CheckBox Name="InvertY1" Content="Invert Y axis for Player 1"/>

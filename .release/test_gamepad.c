@@ -211,7 +211,30 @@ int main(void)
             applyGamepad(p,&(XINPUT_GAMEPAD){.sThumbLX=3000},&viewport,0.05);
             assert(guns[p].point.x==500 && guns[p].point.y==300);
         }
+        assert(!linearAim[0] && !linearAim[1]);
+        linearAim[p]=true;
+        for (unsigned right=0; right<2; ++right) {
+            for (int i=-4; i<=4; ++i) {
+                SHORT v=(SHORT)(i==4 ? 32767 : i*8192);
+                XINPUT_GAMEPAD sample={0};
+                if (right) { sample.sThumbRX=v; sample.sThumbRY=v; }
+                else { sample.sThumbLX=v; sample.sThumbLY=v; }
+                applyGamepad(p,&sample,&viewport,0.05);
+                assert(labs(guns[p].point.x-(LONG)(499.5+i*124.875+0.5))<=1);
+                assert(labs(guns[p].point.y-(LONG)(299.5+(p ? i : -i)*74.875+0.5))<=1);
+            }
+        }
+        applyGamepad(p,&(XINPUT_GAMEPAD){.sThumbLX=3000},&viewport,0);
+        assert(guns[p].point.x==545 && guns[p].point.y==300);
+        applyGamepad(p,&(XINPUT_GAMEPAD){.sThumbLX=3000,.sThumbLY=32767},&viewport,0);
+        assert(guns[p].point.x==545 && guns[p].point.y==(p ? 599 : 0));
         absoluteAim[p]=false;
+        applyGamepad(p,&(XINPUT_GAMEPAD){.sThumbLX=3000},&viewport,0.05);
+        assert(guns[p].point.x==545);
+        linearAim[p]=false;
+        applyGamepad(p,&(XINPUT_GAMEPAD){0},&viewport,0);
+        gamepads[p].x=500;
+        gamepads[p].y=300;
         assert(!absoluteAim[1-p]);
     }
     for (unsigned p=0; p<2; ++p) {

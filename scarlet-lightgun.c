@@ -72,7 +72,7 @@ static struct Gamepad {
 } gamepads[2] = {{.index=XUSER_MAX_COUNT}, {.index=XUSER_MAX_COUNT}};
 static LONGLONG gamepadTick, gamepadFrequency;
 static ULONGLONG nextGamepadScan;
-static bool invertAimY[2], absoluteAim[2];
+static bool invertAimY[2], absoluteAim[2], linearAim[2];
 static unsigned cursorHideCalls, gamepadSensitivity = 100;
 static bool pauseRequested;
 static HWND pauseWindow;
@@ -499,7 +499,13 @@ static void applyGamepad(unsigned player, const XINPUT_GAMEPAD *input, const REC
     const double length = sqrt(x*x + y*y);
     const double deadzone = XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE;
     const double strength = fmax(0.0, (fmin(length,32767.0) - deadzone) / (32767.0 - deadzone));
-    if (absoluteAim[player]) {
+    if (absoluteAim[player] && linearAim[player]) {
+        // XInput has asymmetric endpoints. Keep each axis independent, even on diagonals.
+        const double nx = x / (x < 0 ? 32768.0 : 32767.0);
+        const double ny = y / (y < 0 ? 32768.0 : 32767.0);
+        pad->x = (client->right - 1) * 0.5 * (1.0 + nx);
+        pad->y = (client->bottom - 1) * 0.5 * (1.0 + (invertAimY[player] ? ny : -ny));
+    } else if (absoluteAim[player]) {
         // Map the circular stick gate to the whole rectangle, including corners.
         // Inside the deadzone the aim always returns to the centre.
         const double radius = fmax(fabs(x),fabs(y));
@@ -984,7 +990,9 @@ static void readEnvironment(void)
     }
     configureReticle();
     absoluteAim[0] = gamepadMode && GetEnvironmentVariableW(L"SCARLET_ABSOLUTE_P1",value,ARRAYSIZE(value))==1 && value[0]==L'1';
+    linearAim[0] = gamepadMode && GetEnvironmentVariableW(L"SCARLET_LINEAR_P1",value,ARRAYSIZE(value))==1 && value[0]==L'1';
     absoluteAim[1] = gamepadMode && GetEnvironmentVariableW(L"SCARLET_ABSOLUTE_P2",value,ARRAYSIZE(value))==1 && value[0]==L'1';
+    linearAim[1] = gamepadMode && GetEnvironmentVariableW(L"SCARLET_LINEAR_P2",value,ARRAYSIZE(value))==1 && value[0]==L'1';
     invertAimY[0] = gamepadMode && GetEnvironmentVariableW(L"SCARLET_INVERT_Y_P1",value,ARRAYSIZE(value))==1 && value[0]==L'1';
     invertAimY[1] = gamepadMode && GetEnvironmentVariableW(L"SCARLET_INVERT_Y_P2",value,ARRAYSIZE(value))==1 && value[0]==L'1';
     if (gamepadMode || jpacMode) {
@@ -1186,7 +1194,9 @@ static void applyPauseSettings(void)
     setReticleColor(color);
     if (gamepadMode) {
         absoluteAim[0]=GetPrivateProfileIntW(section,L"AbsoluteAim1",absoluteAim[0],pauseResult)==1;
+        linearAim[0]=GetPrivateProfileIntW(section,L"LinearAim1",linearAim[0],pauseResult)==1;
         absoluteAim[1]=GetPrivateProfileIntW(section,L"AbsoluteAim2",absoluteAim[1],pauseResult)==1;
+        linearAim[1]=GetPrivateProfileIntW(section,L"LinearAim2",linearAim[1],pauseResult)==1;
         invertAimY[0]=GetPrivateProfileIntW(section,L"InvertY1",invertAimY[0],pauseResult)==1;
         invertAimY[1]=GetPrivateProfileIntW(section,L"InvertY2",invertAimY[1],pauseResult)==1;
     }

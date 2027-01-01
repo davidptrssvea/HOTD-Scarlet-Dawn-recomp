@@ -274,7 +274,9 @@ $controls.InputMode.Add_SelectionChanged({
     $controls.GunPanel.Visibility=if ($mode -eq 'RawInput') { 'Visible' } else { 'Collapsed' }
     $controls.LightgunPanel.Visibility=if ($mode -in 'Sinden','RawInput') { 'Visible' } else { 'Collapsed' }
     $controls.AbsoluteAim1.Visibility=$controls.InvertY1.Visibility
+    $controls.LinearAim1.Visibility=$controls.InvertY1.Visibility
     $controls.AbsoluteAim2.Visibility=$controls.InvertY2.Visibility
+    $controls.LinearAim2.Visibility=$controls.InvertY2.Visibility
     $controls.GamepadPanel.Visibility=if ($mixed -or $mode -eq 'Gamepad') { 'Visible' } else { 'Collapsed' }
     $controls.JpacPanel.Visibility=if ($mode -eq 'Jpac') { 'Visible' } else { 'Collapsed' }
     $controls.SindenSwitchWeaponOnReload.Visibility=if ($mode -eq 'Sinden') { 'Visible' } else { 'Collapsed' }
@@ -308,7 +310,9 @@ $loadSettings = {
     $controls.Display.SelectedItem=$settings.Display
     $controls.CrtAspect.SelectedItem=$settings.CrtAspect
     $controls.AbsoluteAim1.IsChecked=$settings.AbsoluteAim1
+    $controls.LinearAim1.IsChecked=$settings.LinearAim1
     $controls.AbsoluteAim2.IsChecked=$settings.AbsoluteAim2
+    $controls.LinearAim2.IsChecked=$settings.LinearAim2
     & $selectCombo $controls.CoinsPerCredit $settings.CoinsPerCredit
     $controls.InvertY1.IsChecked=$settings.InvertY1
     $controls.InvertY2.IsChecked=$settings.InvertY2
@@ -387,7 +391,9 @@ $controls.Save.Add_Click({
             Display=[string]$controls.Display.SelectedItem
             CrtAspect=[string]$controls.CrtAspect.SelectedItem
             AbsoluteAim1=[bool]$controls.AbsoluteAim1.IsChecked
+            LinearAim1=[bool]$controls.LinearAim1.IsChecked
             AbsoluteAim2=[bool]$controls.AbsoluteAim2.IsChecked
+            LinearAim2=[bool]$controls.LinearAim2.IsChecked
             CoinsPerCredit=[int]$controls.CoinsPerCredit.SelectedItem.Tag
             InvertY1=[bool]$controls.InvertY1.IsChecked
             InvertY2=[bool]$controls.InvertY2.IsChecked
@@ -421,6 +427,7 @@ $controls.Save.Add_Click({
             Set-ScarletFile (Join-Path $root "Local/.pause-controls-$PauseSession.ini") (@('[Controls]',"Style=$style",
                 "Color=$color","Size=$($next.ReticleSize)","Sensitivity=$($next.GamepadSensitivity)",
                 "AbsoluteAim1=$([int]$next.AbsoluteAim1)","AbsoluteAim2=$([int]$next.AbsoluteAim2)",
+                "LinearAim1=$([int]$next.LinearAim1)","LinearAim2=$([int]$next.LinearAim2)",
                 "InvertY1=$([int]$next.InvertY1)","InvertY2=$([int]$next.InvertY2)") -join "`r`n")
             $window.Close()
             return
